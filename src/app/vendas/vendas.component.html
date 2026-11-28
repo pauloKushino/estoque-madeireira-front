@@ -125,10 +125,16 @@
         <table class="table table-hover align-middle">
           <thead>
             <tr>
-              <th scope="col">#ID</th>
-              <th scope="col">Data</th>
+              <th scope="col" [attr.aria-sort]="ordenacao.campo === 'id' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
+                <button type="button" class="coluna-ordenavel" (click)="ordenarPor('id')">#ID {{ ordenacao.seta('id') }}</button>
+              </th>
+              <th scope="col" [attr.aria-sort]="ordenacao.campo === 'dataVenda' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
+                <button type="button" class="coluna-ordenavel" (click)="ordenarPor('dataVenda')">Data {{ ordenacao.seta('dataVenda') }}</button>
+              </th>
               <th scope="col">Cliente</th>
-              <th scope="col" class="text-end">Valor total</th>
+              <th scope="col" class="text-end" [attr.aria-sort]="ordenacao.campo === 'valorTotal' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
+                <button type="button" class="coluna-ordenavel" (click)="ordenarPor('valorTotal')">Valor total {{ ordenacao.seta('valorTotal') }}</button>
+              </th>
               <th scope="col" class="text-end">Ações</th>
             </tr>
           </thead>
@@ -181,6 +187,12 @@
           </tbody>
         </table>
       </div>
+      @if (infoPagina) {
+        <app-paginador
+          [pagina]="infoPagina"
+          (paginaMudou)="irParaPagina($event)"
+          (tamanhoMudou)="mudarTamanhoPagina($event)" />
+      }
     }
   </div>
 </div>

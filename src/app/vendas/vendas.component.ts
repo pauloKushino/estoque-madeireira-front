@@ -12,11 +12,14 @@ import {
 } from '@angular/forms';
 import { AlertService } from '../core/services/alert.service';
 import { Cliente } from '../models/cliente.model';
+import { InfoPagina, TAMANHO_MAXIMO_PAGINA } from '../models/pagina.model';
 import { Produto, UnidadeMedida } from '../models/produto.model';
 import { Venda, VendaRequest } from '../models/venda.model';
 import { ClienteService } from '../services/cliente.service';
 import { ProdutoService } from '../services/produto.service';
 import { VendaService } from '../services/venda.service';
+import { Ordenacao } from '../shared/ordenacao';
+import { PaginadorComponent } from '../shared/paginador.component';
 
 type ItemVendaForm = FormGroup<{
   produtoId: FormControl<number | null>;
@@ -34,7 +37,7 @@ function quantidadePositiva(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-vendas',
-  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, DecimalPipe],
+  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, DecimalPipe, PaginadorComponent],
   providers: [CurrencyPipe],
   templateUrl: './vendas.component.html',
   styleUrl: './vendas.component.scss'
@@ -53,6 +56,12 @@ export class VendasComponent implements OnInit {
   clientes: Cliente[] = [];
   produtos: Produto[] = [];
   private nomesClientes = new Map<number, string>();
+
+  // Paginacao (PIC-31): o padrao do back ja e das mais recentes para as mais antigas
+  infoPagina: InfoPagina | null = null;
+  paginaAtual = 0; // comeca em 0, como no back
+  tamanhoPagina = 10;
+  readonly ordenacao = new Ordenacao('dataVenda', 'desc');
 
   carregando = false;
   carregandoProdutos = false;
@@ -85,10 +94,12 @@ export class VendasComponent implements OnInit {
 
   carregarVendas(): void {
     this.carregando = true;
-    this.vendaService.listar().subscribe({
+    const consulta = { page: this.paginaAtual, size: this.tamanhoPagina, sort: this.ordenacao.sort };
+    this.vendaService.listar(consulta).subscribe({
       next: (pagina) => {
-        // Mais recentes primeiro
-        this.vendas = [...pagina.content].sort((a, b) => b.id - a.id);
+        // A ordem vem pronta do back (nao reordenar aqui, senao mistura as paginas)
+        this.vendas = pagina.content;
+        this.infoPagina = pagina.page;
         this.carregando = false;
       },
       error: () => {
@@ -96,6 +107,23 @@ export class VendasComponent implements OnInit {
         this.carregando = false;
       }
     });
+  }
+
+  irParaPagina(numero: number): void {
+    this.paginaAtual = numero;
+    this.carregarVendas();
+  }
+
+  mudarTamanhoPagina(tamanho: number): void {
+    this.tamanhoPagina = tamanho;
+    this.paginaAtual = 0;
+    this.carregarVendas();
+  }
+
+  ordenarPor(campo: string): void {
+    this.ordenacao.alternar(campo);
+    this.paginaAtual = 0;
+    this.carregarVendas();
   }
 
   abrirNovaVenda(): void {
@@ -147,6 +175,7 @@ export class VendasComponent implements OnInit {
           `Total: ${this.currency.transform(venda.valorTotal, 'BRL')}`
         );
         this.fecharFormulario();
+        this.paginaAtual = 0;
         this.carregarVendas();
       },
       error: () => {
@@ -231,8 +260,11 @@ export class VendasComponent implements OnInit {
     return null;
   }
 
+  // Selects da nova venda e nome do cliente na tabela precisam da lista inteira.
+  // O back devolve no maximo 100 por pagina; com mais clientes/produtos que isso,
+  // os excedentes nao aparecem (limite conhecido do PIC-31, suficiente para o projeto).
   private carregarClientes(): void {
-    this.clienteService.listar().subscribe({
+    this.clienteService.listar(undefined, { size: TAMANHO_MAXIMO_PAGINA, sort: 'nome,asc' }).subscribe({
       next: ({ content: clientes }) => {
         this.clientes = clientes;
         this.nomesClientes = new Map(clientes.map((cliente) => [cliente.id, cliente.nome]));
@@ -245,7 +277,7 @@ export class VendasComponent implements OnInit {
 
   private carregarProdutos(): void {
     this.carregandoProdutos = true;
-    this.produtoService.listar().subscribe({
+    this.produtoService.listar(undefined, { size: TAMANHO_MAXIMO_PAGINA, sort: 'nome,asc' }).subscribe({
       next: (pagina) => {
         this.produtos = pagina.content;
         this.carregandoProdutos = false;
