@@ -1,6 +1,5 @@
-import { CurrencyPipe, DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
-import localePt from '@angular/common/locales/pt';
-import { Component, LOCALE_ID, OnInit } from '@angular/core';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -19,8 +18,6 @@ import { ClienteService } from '../services/cliente.service';
 import { ProdutoService } from '../services/produto.service';
 import { VendaService } from '../services/venda.service';
 
-registerLocaleData(localePt);
-
 type ItemVendaForm = FormGroup<{
   produtoId: FormControl<number | null>;
   quantidade: FormControl<number | null>;
@@ -38,7 +35,7 @@ function quantidadePositiva(control: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-vendas',
   imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, DecimalPipe],
-  providers: [{ provide: LOCALE_ID, useValue: 'pt-BR' }, CurrencyPipe],
+  providers: [CurrencyPipe],
   templateUrl: './vendas.component.html',
   styleUrl: './vendas.component.scss'
 })
