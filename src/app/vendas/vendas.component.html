@@ -51,11 +51,22 @@
                     class="form-control"
                     formControlName="quantidade"
                     min="0"
-                    step="any"
+                    [step]="passoQuantidade(item)"
                     placeholder="Qtd."
                   >
+                  @if (produtoDoItem(item); as produto) {
+                    <small class="text-muted d-block">
+                      Disponível: {{ produto.quantidadeEstoque | number:'1.0-3' }} {{ rotuloUnidade(produto) }}
+                    </small>
+                  }
                   @if (itemInvalido(item, 'quantidade')) {
-                    <small class="text-danger">Informe uma quantidade maior que zero.</small>
+                    <small class="text-danger d-block">Informe uma quantidade maior que zero.</small>
+                  }
+                  @if (item.hasError('quantidadeInteira')) {
+                    <small class="text-danger d-block">Este produto é vendido por unidade: use um número inteiro.</small>
+                  }
+                  @if (item.hasError('estoqueInsuficiente')) {
+                    <small class="text-danger d-block">Quantidade maior que o estoque disponível.</small>
                   }
                 </div>
                 <div class="col-md-3 text-md-end pt-2">
