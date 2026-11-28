@@ -79,8 +79,8 @@ export class ProdutosComponent implements OnInit {
   carregar(nome?: string): void {
     this.carregando = true;
     this.produtoService.listar(nome).subscribe({
-      next: (produtos) => {
-        this.produtos = produtos;
+      next: (pagina) => {
+        this.produtos = pagina.content;
         this.carregando = false;
       },
       error: () => {

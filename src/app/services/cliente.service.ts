@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { ConsultaPagina, Pagina } from '../models/pagina.model';
+import { paramsDaConsulta } from '../shared/paginacao';
 import { Cliente, ClienteRequest } from '../models/cliente.model';
 
 @Injectable({ providedIn: 'root' })
@@ -12,9 +14,9 @@ export class ClienteService {
   constructor(private readonly http: HttpClient) {
   }
 
-  listar(nome?: string): Observable<Cliente[]> {
-    const params = nome ? new HttpParams().set('nome', nome) : undefined;
-    return this.http.get<Cliente[]>(this.baseUrl, { params });
+  // Devolve uma pagina (padrao do back: 10 itens, ordenado por nome)
+  listar(nome?: string, consulta?: ConsultaPagina): Observable<Pagina<Cliente>> {
+    return this.http.get<Pagina<Cliente>>(this.baseUrl, { params: paramsDaConsulta(consulta, nome) });
   }
 
   buscarPorId(id: number): Observable<Cliente> {

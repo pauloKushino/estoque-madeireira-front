@@ -79,8 +79,8 @@ export class ClientesComponent implements OnInit {
   carregar(nome?: string): void {
     this.carregando = true;
     this.clienteService.listar(nome).subscribe({
-      next: (clientes) => {
-        this.clientes = clientes;
+      next: (pagina) => {
+        this.clientes = pagina.content;
         this.carregando = false;
       },
       error: () => {

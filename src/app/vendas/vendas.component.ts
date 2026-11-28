@@ -86,9 +86,9 @@ export class VendasComponent implements OnInit {
   carregarVendas(): void {
     this.carregando = true;
     this.vendaService.listar().subscribe({
-      next: (vendas) => {
+      next: (pagina) => {
         // Mais recentes primeiro
-        this.vendas = [...vendas].sort((a, b) => b.id - a.id);
+        this.vendas = [...pagina.content].sort((a, b) => b.id - a.id);
         this.carregando = false;
       },
       error: () => {
@@ -233,7 +233,7 @@ export class VendasComponent implements OnInit {
 
   private carregarClientes(): void {
     this.clienteService.listar().subscribe({
-      next: (clientes) => {
+      next: ({ content: clientes }) => {
         this.clientes = clientes;
         this.nomesClientes = new Map(clientes.map((cliente) => [cliente.id, cliente.nome]));
       },
@@ -246,8 +246,8 @@ export class VendasComponent implements OnInit {
   private carregarProdutos(): void {
     this.carregandoProdutos = true;
     this.produtoService.listar().subscribe({
-      next: (produtos) => {
-        this.produtos = produtos;
+      next: (pagina) => {
+        this.produtos = pagina.content;
         this.carregandoProdutos = false;
       },
       error: () => {

@@ -49,7 +49,7 @@ export class InicioComponent implements OnInit {
       clientes: this.clienteService.listar(),
       vendas: this.vendaService.listar()
     }).subscribe({
-      next: ({ produtos, clientes, vendas }) => {
+      next: ({ produtos: { content: produtos }, clientes: { content: clientes }, vendas: { content: vendas } }) => {
         this.totalProdutos = produtos.length;
         this.produtosEstoqueBaixo = produtos.filter(estaComEstoqueBaixo);
 
