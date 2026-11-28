@@ -29,7 +29,15 @@
           <a class="nav-link" routerLink="/vendas" routerLinkActive="active" (click)="menuMobile.hide()">Vendas</a>
         </li>
       </ul>
-      <button type="button" class="btn btn-outline-light ms-lg-auto" (click)="sair()">Sair</button>
+      <!-- Usuario logado + perfil, ao lado do botao Sair -->
+      <div class="d-flex align-items-center gap-2 ms-lg-auto">
+        <span class="text-white small">
+          {{ nome }}
+          <span class="badge rounded-pill ms-1"
+                [class]="perfil === 'ADMIN' ? 'bg-light text-dark' : 'bg-secondary'">{{ perfil }}</span>
+        </span>
+        <button type="button" class="btn btn-outline-light" (click)="sair()">Sair</button>
+      </div>
     </div>
   </div>
 </nav>

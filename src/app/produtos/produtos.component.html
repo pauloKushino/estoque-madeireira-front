@@ -3,13 +3,16 @@
     <h1>Produtos</h1>
     <p>Madeiras e materiais em estoque, com preço e alerta de estoque mínimo.</p>
   </div>
-  <button
-    type="button"
-    class="btn btn-primary"
-    (click)="abrirNovo()"
-    [disabled]="formVisivel">
-    Novo Produto
-  </button>
+  <!-- Protecao no template: so o ADMIN ve os botoes de cadastro -->
+  @if (authService.isAdmin()) {
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="abrirNovo()"
+      [disabled]="formVisivel">
+      Novo Produto
+    </button>
+  }
 </div>
 
 <div class="card">
@@ -169,7 +172,9 @@
               <th scope="col" class="text-end">Estoque atual</th>
               <th scope="col" class="text-end">Preço unitário</th>
               <th scope="col">Status</th>
-              <th scope="col" class="text-end">Ações</th>
+              @if (authService.isAdmin()) {
+                <th scope="col" class="text-end">Ações</th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -189,20 +194,22 @@
                     <span class="badge bg-success">OK</span>
                   }
                 </td>
-                <td class="text-end text-nowrap">
-                  <button
-                    type="button"
-                    class="btn btn-primary btn-sm me-2"
-                    (click)="abrirEdicao(produto)">
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    class="btn btn-danger btn-sm"
-                    (click)="excluir(produto)">
-                    Excluir
-                  </button>
-                </td>
+                @if (authService.isAdmin()) {
+                  <td class="text-end text-nowrap">
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm me-2"
+                      (click)="abrirEdicao(produto)">
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-danger btn-sm"
+                      (click)="excluir(produto)">
+                      Excluir
+                    </button>
+                  </td>
+                }
               </tr>
             }
           </tbody>

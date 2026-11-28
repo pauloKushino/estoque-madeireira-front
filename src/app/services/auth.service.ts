@@ -1,24 +1,71 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Router } from '@angular/router';
+import { Observable, tap } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { LoginResponse, Role } from '../models/usuario.model';
 
-const CHAVE_LOGIN = 'estoque_madeireira_logado';
+const CHAVE_SESSAO = 'estoque_madeireira_sessao';
 
+// Faz o login no back (JWT) e guarda a sessao (token + dados do usuario) no localStorage.
+// Modelo: repositorio da aula (frota-locadora-aws).
 @Injectable({ providedIn: 'root' })
 export class AuthService {
 
-  // Validacao mockada em memoria: nao chama o backend (autenticacao fake para o trabalho)
-  login(usuario: string, senha: string): boolean {
-    if (usuario === 'admin' && senha === '1234') {
-      localStorage.setItem(CHAVE_LOGIN, 'true');
-      return true;
-    }
-    return false;
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+
+  login(username: string, senha: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, { username, senha }).pipe(
+      tap((resposta) => localStorage.setItem(CHAVE_SESSAO, JSON.stringify(resposta)))
+    );
   }
 
   logout(): void {
-    localStorage.removeItem(CHAVE_LOGIN);
+    localStorage.removeItem(CHAVE_SESSAO);
+    this.router.navigate(['/login']);
   }
 
-  estaLogado(): boolean {
-    return localStorage.getItem(CHAVE_LOGIN) === 'true';
+  get sessao(): LoginResponse | null {
+    const dados = localStorage.getItem(CHAVE_SESSAO);
+    if (!dados) {
+      return null;
+    }
+    try {
+      return JSON.parse(dados) as LoginResponse;
+    } catch {
+      return null; // conteudo estragado no localStorage = sem sessao
+    }
+  }
+
+  get token(): string | null {
+    return this.sessao?.token ?? null;
+  }
+
+  get nome(): string | null {
+    return this.sessao?.nome ?? null;
+  }
+
+  get role(): Role | null {
+    return this.sessao?.role ?? null;
+  }
+
+  isAdmin(): boolean {
+    return this.isLogado() && this.role === 'ADMIN';
+  }
+
+  // Logado = tem token e ele ainda nao venceu (le o "exp" do payload do JWT, em segundos)
+  isLogado(): boolean {
+    const token = this.token;
+    if (!token) {
+      return false;
+    }
+    try {
+      const payloadBase64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const payload = JSON.parse(atob(payloadBase64));
+      return typeof payload.exp === 'number' && payload.exp * 1000 > Date.now();
+    } catch {
+      return false;
+    }
   }
 }

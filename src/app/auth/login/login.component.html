@@ -16,10 +16,10 @@
           <label mdbLabel class="form-label" for="senha">Senha</label>
         </mdb-form-control>
 
-        <button type="submit" class="btn btn-primary btn-block w-100">Entrar</button>
+        <button type="submit" class="btn btn-primary btn-block w-100" [disabled]="entrando">
+          {{ entrando ? 'Entrando...' : 'Entrar' }}
+        </button>
       </form>
-
-      <p class="text-center text-muted small mt-3 mb-0">Acesso de teste: admin / 1234</p>
     </div>
   </div>
 </div>

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard } from './core/guards/auth.guard';
 import { MainLayoutComponent } from './core/layout/main-layout.component';
 import { LoginComponent } from './auth/login/login.component';
 import { InicioComponent } from './inicio/inicio.component';
@@ -17,8 +17,23 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'inicio', pathMatch: 'full' },
       { path: 'inicio', component: InicioComponent },
-      { path: 'produtos', component: ProdutosComponent },
-      { path: 'clientes', component: ClientesComponent },
+      // Cadastro (novo/editar) abre o formulario na mesma tela, mas so para ADMIN (adminGuard)
+      {
+        path: 'produtos',
+        component: ProdutosComponent,
+        children: [
+          { path: 'novo', canActivate: [adminGuard], children: [] },
+          { path: ':id/editar', canActivate: [adminGuard], children: [] }
+        ]
+      },
+      {
+        path: 'clientes',
+        component: ClientesComponent,
+        children: [
+          { path: 'novo', canActivate: [adminGuard], children: [] },
+          { path: ':id/editar', canActivate: [adminGuard], children: [] }
+        ]
+      },
       { path: 'vendas', component: VendasComponent }
     ]
   },
