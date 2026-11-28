@@ -4,7 +4,8 @@
 $primary: #8b5a2b;   // marrom madeira
 $secondary: #6c757d;
 
-@import 'mdb-angular-ui-kit/assets/scss/mdb';
+// Caminho relativo: funciona tanto no build (esbuild) quanto nos testes (karma/webpack)
+@import '../node_modules/mdb-angular-ui-kit/assets/scss/mdb';
 
 :root {
   --madeira-escura: #3e2a1e;  // barra de navegacao
