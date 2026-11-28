@@ -5,11 +5,14 @@ import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, Validat
 import { ActivatedRoute, Router } from '@angular/router';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { AlertService } from '../core/services/alert.service';
+import { InfoPagina } from '../models/pagina.model';
 import { Produto, ProdutoRequest, UnidadeMedida } from '../models/produto.model';
 import { AuthService } from '../services/auth.service';
 import { ProdutoService } from '../services/produto.service';
 import { estaComEstoqueBaixo } from '../shared/estoque';
 import { ModoFormulario, modoFormularioPelaUrl } from '../shared/formulario-pela-url';
+import { Ordenacao } from '../shared/ordenacao';
+import { PaginadorComponent } from '../shared/paginador.component';
 
 interface UnidadeMedidaOpcao {
   valor: UnidadeMedida;
@@ -27,7 +30,7 @@ function precoPositivo(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-produtos',
-  imports: [ReactiveFormsModule, MdbFormsModule, CurrencyPipe, DecimalPipe],
+  imports: [ReactiveFormsModule, MdbFormsModule, CurrencyPipe, DecimalPipe, PaginadorComponent],
   templateUrl: './produtos.component.html'
 })
 export class ProdutosComponent implements OnInit {
@@ -43,6 +46,14 @@ export class ProdutosComponent implements OnInit {
   readonly form;
 
   produtos: Produto[] = [];
+
+  // Paginacao (PIC-31): o back devolve uma pagina por vez
+  infoPagina: InfoPagina | null = null;
+  paginaAtual = 0; // comeca em 0, como no back
+  tamanhoPagina = 10;
+  readonly ordenacao = new Ordenacao('nome');
+  private filtroAplicado?: string; // o filtro da ultima busca (nao o que esta sendo digitado)
+
   carregando = false;
   salvando = false;
   formVisivel = false;
@@ -76,11 +87,19 @@ export class ProdutosComponent implements OnInit {
       .subscribe((modo) => this.aplicarModo(modo));
   }
 
-  carregar(nome?: string): void {
+  carregar(): void {
     this.carregando = true;
-    this.produtoService.listar(nome).subscribe({
-      next: (produtos) => {
-        this.produtos = produtos;
+    const consulta = { page: this.paginaAtual, size: this.tamanhoPagina, sort: this.ordenacao.sort };
+    this.produtoService.listar(this.filtroAplicado, consulta).subscribe({
+      next: (pagina) => {
+        // Pagina ficou vazia (ex.: excluiu o unico item da ultima pagina): volta para a ultima que existe
+        if (pagina.content.length === 0 && this.paginaAtual > 0) {
+          this.paginaAtual = Math.max(pagina.page.totalPages - 1, 0);
+          this.carregar();
+          return;
+        }
+        this.produtos = pagina.content;
+        this.infoPagina = pagina.page;
         this.carregando = false;
       },
       error: () => {
@@ -90,12 +109,32 @@ export class ProdutosComponent implements OnInit {
     });
   }
 
+  // Nova busca, novo tamanho ou nova ordenacao sempre voltam para a primeira pagina
   buscar(): void {
-    this.carregar(this.filtroAtual());
+    this.filtroAplicado = this.filtroAtual();
+    this.paginaAtual = 0;
+    this.carregar();
   }
 
   limparFiltro(): void {
     this.filtroNome.setValue('');
+    this.buscar();
+  }
+
+  irParaPagina(numero: number): void {
+    this.paginaAtual = numero;
+    this.carregar();
+  }
+
+  mudarTamanhoPagina(tamanho: number): void {
+    this.tamanhoPagina = tamanho;
+    this.paginaAtual = 0;
+    this.carregar();
+  }
+
+  ordenarPor(campo: string): void {
+    this.ordenacao.alternar(campo);
+    this.paginaAtual = 0;
     this.carregar();
   }
 
@@ -184,7 +223,7 @@ export class ProdutosComponent implements OnInit {
           `"${request.nome}" foi salvo com sucesso.`
         );
         this.fecharFormulario();
-        this.carregar(this.filtroAtual());
+        this.carregar();
       },
       error: () => {
         // O interceptor global ja exibe o alerta de erro; o formulario permanece aberto
@@ -205,7 +244,7 @@ export class ProdutosComponent implements OnInit {
     this.produtoService.excluir(produto.id).subscribe({
       next: () => {
         this.alertService.sucesso('Produto excluido', `"${produto.nome}" foi removido.`);
-        this.carregar(this.filtroAtual());
+        this.carregar();
       },
       error: () => {
         // O interceptor global ja exibe o alerta de erro
