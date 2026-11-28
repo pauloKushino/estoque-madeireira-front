@@ -2,6 +2,7 @@ import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { Pagina, TAMANHO_MAXIMO_PAGINA } from '../models/pagina.model';
 import { Produto } from '../models/produto.model';
 import { Venda } from '../models/venda.model';
 import { ClienteService } from '../services/cliente.service';
@@ -26,6 +27,8 @@ export class InicioComponent implements OnInit {
   faturamento = 0;
   produtosEstoqueBaixo: Produto[] = [];
   ultimasVendas: Venda[] = [];
+  // true quando algum cadastro passa de 100 itens: estoque baixo e faturamento olham so os 100 primeiros
+  resumoParcial = false;
   private nomesClientes = new Map<number, string>();
 
   constructor(
@@ -43,22 +46,30 @@ export class InicioComponent implements OnInit {
     this.carregando = true;
     this.erro = false;
 
+    // Com a paginacao (PIC-20/PIC-31) cada chamada traz no maximo 100 itens.
+    // Os totais vem de page.totalElements (sempre exatos). Estoque baixo, faturamento
+    // e nomes dos clientes usam os itens da pagina: exatos ate 100 registros.
+    const todos = { size: TAMANHO_MAXIMO_PAGINA };
+
     // forkJoin dispara as 3 chamadas ao mesmo tempo e espera todas terminarem
     forkJoin({
-      produtos: this.produtoService.listar(),
-      clientes: this.clienteService.listar(),
-      vendas: this.vendaService.listar()
+      produtos: this.produtoService.listar(undefined, todos),
+      clientes: this.clienteService.listar(undefined, todos),
+      vendas: this.vendaService.listar(todos) // padrao do back: mais recentes primeiro
     }).subscribe({
-      next: ({ produtos: { content: produtos }, clientes: { content: clientes }, vendas: { content: vendas } }) => {
-        this.totalProdutos = produtos.length;
-        this.produtosEstoqueBaixo = produtos.filter(estaComEstoqueBaixo);
+      next: ({ produtos, clientes, vendas }) => {
+        this.totalProdutos = produtos.page.totalElements;
+        this.produtosEstoqueBaixo = produtos.content.filter(estaComEstoqueBaixo);
 
-        this.totalClientes = clientes.length;
-        this.nomesClientes = new Map(clientes.map((cliente) => [cliente.id, cliente.nome]));
+        this.totalClientes = clientes.page.totalElements;
+        this.nomesClientes = new Map(clientes.content.map((cliente) => [cliente.id, cliente.nome]));
 
-        this.totalVendas = vendas.length;
-        this.faturamento = vendas.reduce((soma, venda) => soma + Number(venda.valorTotal), 0);
-        this.ultimasVendas = [...vendas].sort((a, b) => b.id - a.id).slice(0, 5);
+        this.totalVendas = vendas.page.totalElements;
+        this.faturamento = vendas.content.reduce((soma, venda) => soma + Number(venda.valorTotal), 0);
+        // Ja vem da mais recente para a mais antiga: as 5 primeiras sao as ultimas vendas
+        this.ultimasVendas = vendas.content.slice(0, 5);
+
+        this.resumoParcial = [produtos, vendas].some(paginaIncompleta);
 
         this.carregando = false;
       },
@@ -73,4 +84,9 @@ export class InicioComponent implements OnInit {
   nomeCliente(clienteId: number): string {
     return this.nomesClientes.get(clienteId) ?? `Cliente #${clienteId}`;
   }
+}
+
+// A pagina nao trouxe todos os itens que existem (mais de 100 cadastrados)
+function paginaIncompleta(pagina: Pagina<unknown>): boolean {
+  return pagina.page.totalElements > pagina.content.length;
 }
