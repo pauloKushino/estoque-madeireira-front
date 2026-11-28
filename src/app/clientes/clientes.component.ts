@@ -1,10 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { AlertService } from '../core/services/alert.service';
 import { Cliente, ClienteRequest } from '../models/cliente.model';
+import { AuthService } from '../services/auth.service';
 import { ClienteService } from '../services/cliente.service';
+import { ModoFormulario, modoFormularioPelaUrl } from '../shared/formulario-pela-url';
 import { EnderecoService } from '../services/endereco.service';
 import { formatarCep, formatarCpfCnpj, formatarTelefone, somenteDigitos } from '../shared/formatadores';
 import { MascaraDirective } from '../shared/mascara.directive';
@@ -26,6 +29,12 @@ export class ClientesComponent implements OnInit {
   buscandoCep = false;
   formVisivel = false;
   clienteEmEdicao: Cliente | null = null;
+
+  // Publico para o template: @if (authService.isAdmin()) esconde os botoes de cadastro do USER
+  readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   // Evita buscar de novo o mesmo CEP (ex.: ao abrir a edicao de um cliente ja cadastrado)
   private ultimoCepBuscado = '';
@@ -61,6 +70,10 @@ export class ClientesComponent implements OnInit {
 
   ngOnInit(): void {
     this.carregar();
+    // Abre/fecha o formulario conforme a URL (/clientes, /clientes/novo, /clientes/:id/editar)
+    modoFormularioPelaUrl(this.route, this.router)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((modo) => this.aplicarModo(modo));
   }
 
   carregar(nome?: string): void {
@@ -86,14 +99,42 @@ export class ClientesComponent implements OnInit {
     this.carregar();
   }
 
+  // Os botoes so mudam a URL; quem abre ou fecha o formulario e aplicarModo().
+  // Assim, /clientes/novo e /clientes/:id/editar passam pelo adminGuard.
   abrirNovo(): void {
+    this.router.navigate(['/clientes', 'novo']);
+  }
+
+  abrirEdicao(cliente: Cliente): void {
+    this.router.navigate(['/clientes', cliente.id, 'editar']);
+  }
+
+  fecharFormulario(): void {
+    this.router.navigate(['/clientes']);
+  }
+
+  private aplicarModo(modo: ModoFormulario): void {
+    if (modo === null) {
+      this.esconderFormulario();
+    } else if (modo.tipo === 'novo') {
+      this.mostrarFormularioNovo();
+    } else {
+      // Busca o cliente pelo id da URL (funciona tambem se a pessoa colar o link)
+      this.clienteService.buscarPorId(modo.id).subscribe({
+        next: (cliente) => this.mostrarFormularioEdicao(cliente),
+        error: () => this.fecharFormulario() // o interceptor ja avisa o erro (ex.: 404)
+      });
+    }
+  }
+
+  private mostrarFormularioNovo(): void {
     this.clienteEmEdicao = null;
     this.ultimoCepBuscado = '';
     this.form.reset();
     this.formVisivel = true;
   }
 
-  abrirEdicao(cliente: Cliente): void {
+  private mostrarFormularioEdicao(cliente: Cliente): void {
     this.clienteEmEdicao = cliente;
     // O endereco salvo deve ser mantido: marca o CEP atual como ja buscado
     this.ultimoCepBuscado = somenteDigitos(cliente.cep);
@@ -112,7 +153,7 @@ export class ClientesComponent implements OnInit {
     this.formVisivel = true;
   }
 
-  fecharFormulario(): void {
+  private esconderFormulario(): void {
     this.formVisivel = false;
     this.clienteEmEdicao = null;
     this.form.reset();

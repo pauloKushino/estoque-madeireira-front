@@ -3,7 +3,10 @@
     <h1>Clientes</h1>
     <p>Cadastro de clientes, com endereço preenchido pelo CEP (ViaCEP).</p>
   </div>
-  <button type="button" class="btn btn-primary" (click)="abrirNovo()" [disabled]="formVisivel">Novo Cliente</button>
+  <!-- Protecao no template: so o ADMIN ve os botoes de cadastro -->
+  @if (authService.isAdmin()) {
+    <button type="button" class="btn btn-primary" (click)="abrirNovo()" [disabled]="formVisivel">Novo Cliente</button>
+  }
 </div>
 
 <div class="card">
@@ -196,7 +199,9 @@
               <th>Telefone</th>
               <th>E-mail</th>
               <th>Cidade/UF</th>
-              <th class="text-end">Ações</th>
+              @if (authService.isAdmin()) {
+                <th class="text-end">Ações</th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -207,10 +212,12 @@
                 <td class="text-nowrap">{{ telefoneFormatado(cliente) }}</td>
                 <td>{{ valorOuTraco(cliente.email) }}</td>
                 <td>{{ cidadeUf(cliente) }}</td>
-                <td class="text-end text-nowrap">
-                  <button type="button" class="btn btn-primary btn-sm me-2" (click)="abrirEdicao(cliente)">Editar</button>
-                  <button type="button" class="btn btn-danger btn-sm" (click)="excluir(cliente)">Excluir</button>
-                </td>
+                @if (authService.isAdmin()) {
+                  <td class="text-end text-nowrap">
+                    <button type="button" class="btn btn-primary btn-sm me-2" (click)="abrirEdicao(cliente)">Editar</button>
+                    <button type="button" class="btn btn-danger btn-sm" (click)="excluir(cliente)">Excluir</button>
+                  </td>
+                }
               </tr>
             }
           </tbody>

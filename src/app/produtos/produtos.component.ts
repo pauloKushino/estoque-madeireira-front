@@ -1,11 +1,15 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { AlertService } from '../core/services/alert.service';
 import { Produto, ProdutoRequest, UnidadeMedida } from '../models/produto.model';
+import { AuthService } from '../services/auth.service';
 import { ProdutoService } from '../services/produto.service';
 import { estaComEstoqueBaixo } from '../shared/estoque';
+import { ModoFormulario, modoFormularioPelaUrl } from '../shared/formulario-pela-url';
 
 interface UnidadeMedidaOpcao {
   valor: UnidadeMedida;
@@ -44,6 +48,12 @@ export class ProdutosComponent implements OnInit {
   formVisivel = false;
   produtoEmEdicao: Produto | null = null;
 
+  // Publico para o template: @if (authService.isAdmin()) esconde os botoes de cadastro do USER
+  readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor(
     private readonly formBuilder: FormBuilder,
     private readonly produtoService: ProdutoService,
@@ -60,6 +70,10 @@ export class ProdutosComponent implements OnInit {
 
   ngOnInit(): void {
     this.carregar();
+    // Abre/fecha o formulario conforme a URL (/produtos, /produtos/novo, /produtos/:id/editar)
+    modoFormularioPelaUrl(this.route, this.router)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((modo) => this.aplicarModo(modo));
   }
 
   carregar(nome?: string): void {
@@ -85,13 +99,41 @@ export class ProdutosComponent implements OnInit {
     this.carregar();
   }
 
+  // Os botoes so mudam a URL; quem abre ou fecha o formulario e aplicarModo().
+  // Assim, /produtos/novo e /produtos/:id/editar passam pelo adminGuard.
   abrirNovo(): void {
+    this.router.navigate(['/produtos', 'novo']);
+  }
+
+  abrirEdicao(produto: Produto): void {
+    this.router.navigate(['/produtos', produto.id, 'editar']);
+  }
+
+  fecharFormulario(): void {
+    this.router.navigate(['/produtos']);
+  }
+
+  private aplicarModo(modo: ModoFormulario): void {
+    if (modo === null) {
+      this.esconderFormulario();
+    } else if (modo.tipo === 'novo') {
+      this.mostrarFormularioNovo();
+    } else {
+      // Busca o produto pelo id da URL (funciona tambem se a pessoa colar o link)
+      this.produtoService.buscarPorId(modo.id).subscribe({
+        next: (produto) => this.mostrarFormularioEdicao(produto),
+        error: () => this.fecharFormulario() // o interceptor ja avisa o erro (ex.: 404)
+      });
+    }
+  }
+
+  private mostrarFormularioNovo(): void {
     this.produtoEmEdicao = null;
     this.form.reset();
     this.formVisivel = true;
   }
 
-  abrirEdicao(produto: Produto): void {
+  private mostrarFormularioEdicao(produto: Produto): void {
     this.produtoEmEdicao = produto;
     this.form.reset();
     this.form.patchValue({
@@ -104,7 +146,7 @@ export class ProdutosComponent implements OnInit {
     this.formVisivel = true;
   }
 
-  fecharFormulario(): void {
+  private esconderFormulario(): void {
     this.formVisivel = false;
     this.produtoEmEdicao = null;
     this.form.reset();
