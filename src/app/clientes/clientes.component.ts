@@ -1,14 +1,17 @@
 import { Component, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { AlertService } from '../core/services/alert.service';
 import { Cliente, ClienteRequest } from '../models/cliente.model';
 import { ClienteService } from '../services/cliente.service';
 import { EnderecoService } from '../services/endereco.service';
+import { formatarCep, formatarCpfCnpj, formatarTelefone, somenteDigitos } from '../shared/formatadores';
+import { MascaraDirective } from '../shared/mascara.directive';
 
 @Component({
   selector: 'app-clientes',
-  imports: [ReactiveFormsModule, MdbFormsModule],
+  imports: [ReactiveFormsModule, MdbFormsModule, MascaraDirective],
   templateUrl: './clientes.component.html'
 })
 export class ClientesComponent implements OnInit {
@@ -23,6 +26,9 @@ export class ClientesComponent implements OnInit {
   buscandoCep = false;
   formVisivel = false;
   clienteEmEdicao: Cliente | null = null;
+
+  // Evita buscar de novo o mesmo CEP (ex.: ao abrir a edicao de um cliente ja cadastrado)
+  private ultimoCepBuscado = '';
 
   constructor(
     private readonly formBuilder: FormBuilder,
@@ -41,6 +47,16 @@ export class ClientesComponent implements OnInit {
       cidade: [''],
       uf: ['', Validators.pattern('[A-Za-z]{2}')]
     });
+
+    // Busca o endereco sozinho quando o CEP fica completo (8 digitos)
+    this.form.controls.cep.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((cep) => {
+        const digitos = somenteDigitos(cep);
+        if (digitos.length === 8 && digitos !== this.ultimoCepBuscado) {
+          this.buscarCep();
+        }
+      });
   }
 
   ngOnInit(): void {
@@ -72,19 +88,22 @@ export class ClientesComponent implements OnInit {
 
   abrirNovo(): void {
     this.clienteEmEdicao = null;
+    this.ultimoCepBuscado = '';
     this.form.reset();
     this.formVisivel = true;
   }
 
   abrirEdicao(cliente: Cliente): void {
     this.clienteEmEdicao = cliente;
+    // O endereco salvo deve ser mantido: marca o CEP atual como ja buscado
+    this.ultimoCepBuscado = somenteDigitos(cliente.cep);
     this.form.reset();
     this.form.patchValue({
       nome: cliente.nome,
-      cpfCnpj: cliente.cpfCnpj ?? '',
-      telefone: cliente.telefone ?? '',
+      cpfCnpj: formatarCpfCnpj(cliente.cpfCnpj),
+      telefone: formatarTelefone(cliente.telefone),
       email: cliente.email ?? '',
-      cep: cliente.cep ?? '',
+      cep: formatarCep(cliente.cep),
       logradouro: cliente.logradouro ?? '',
       bairro: cliente.bairro ?? '',
       cidade: cliente.cidade ?? '',
@@ -106,6 +125,7 @@ export class ClientesComponent implements OnInit {
       return;
     }
 
+    this.ultimoCepBuscado = somenteDigitos(cepControl.value);
     this.buscandoCep = true;
     this.enderecoService.consultarCep(cepControl.value).subscribe({
       next: (endereco) => {
@@ -197,6 +217,15 @@ export class ClientesComponent implements OnInit {
   valorOuTraco(valor?: string): string {
     const texto = valor?.trim();
     return texto ? texto : '-';
+  }
+
+  // Mostra CPF/CNPJ e telefone com mascara na tabela, mesmo os cadastrados sem
+  cpfCnpjFormatado(cliente: Cliente): string {
+    return this.valorOuTraco(formatarCpfCnpj(cliente.cpfCnpj));
+  }
+
+  telefoneFormatado(cliente: Cliente): string {
+    return this.valorOuTraco(formatarTelefone(cliente.telefone));
   }
 
   cidadeUf(cliente: Cliente): string {

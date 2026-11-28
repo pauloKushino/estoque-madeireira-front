@@ -33,7 +33,7 @@
             </div>
             <div class="col-md-3">
               <mdb-form-control class="mb-3">
-                <input mdbInput type="text" class="form-control" formControlName="cpfCnpj" id="cpfCnpj" />
+                <input mdbInput type="text" class="form-control" formControlName="cpfCnpj" id="cpfCnpj" appMascara="cpfCnpj" inputmode="numeric" />
                 <label mdbLabel class="form-label" for="cpfCnpj">CPF/CNPJ</label>
               </mdb-form-control>
               @if (campoInvalido('cpfCnpj')) {
@@ -46,7 +46,7 @@
             </div>
             <div class="col-md-3">
               <mdb-form-control class="mb-3">
-                <input mdbInput type="text" class="form-control" formControlName="telefone" id="telefone" />
+                <input mdbInput type="text" class="form-control" formControlName="telefone" id="telefone" appMascara="telefone" inputmode="tel" />
                 <label mdbLabel class="form-label" for="telefone">Telefone</label>
               </mdb-form-control>
               @if (campoInvalido('telefone')) {
@@ -81,8 +81,10 @@
                   class="form-control"
                   formControlName="cep"
                   id="cep"
+                  appMascara="cep"
+                  inputmode="numeric"
                   placeholder="00000-000" />
-                <label mdbLabel class="form-label" for="cep">CEP</label>
+                <label mdbLabel class="form-label" for="cep">CEP (busca automática)</label>
               </mdb-form-control>
               @if (campoInvalido('cep')) {
                 <div class="text-danger small mt-n3 mb-3">
@@ -201,11 +203,11 @@
             @for (cliente of clientes; track cliente.id) {
               <tr>
                 <td>{{ cliente.nome }}</td>
-                <td>{{ valorOuTraco(cliente.cpfCnpj) }}</td>
-                <td>{{ valorOuTraco(cliente.telefone) }}</td>
+                <td class="text-nowrap">{{ cpfCnpjFormatado(cliente) }}</td>
+                <td class="text-nowrap">{{ telefoneFormatado(cliente) }}</td>
                 <td>{{ valorOuTraco(cliente.email) }}</td>
                 <td>{{ cidadeUf(cliente) }}</td>
-                <td class="text-end">
+                <td class="text-end text-nowrap">
                   <button type="button" class="btn btn-primary btn-sm me-2" (click)="abrirEdicao(cliente)">Editar</button>
                   <button type="button" class="btn btn-danger btn-sm" (click)="excluir(cliente)">Excluir</button>
                 </td>

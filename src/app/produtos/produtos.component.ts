@@ -5,6 +5,7 @@ import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { AlertService } from '../core/services/alert.service';
 import { Produto, ProdutoRequest, UnidadeMedida } from '../models/produto.model';
 import { ProdutoService } from '../services/produto.service';
+import { estaComEstoqueBaixo } from '../shared/estoque';
 
 interface UnidadeMedidaOpcao {
   valor: UnidadeMedida;
@@ -171,7 +172,7 @@ export class ProdutosComponent implements OnInit {
   }
 
   estoqueBaixo(produto: Produto): boolean {
-    return produto.estoqueMinimo !== undefined && produto.quantidadeEstoque <= produto.estoqueMinimo;
+    return estaComEstoqueBaixo(produto);
   }
 
   rotuloUnidade(unidade: UnidadeMedida): string {

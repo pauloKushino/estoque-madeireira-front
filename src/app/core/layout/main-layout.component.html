@@ -17,6 +17,9 @@
       <!-- Links so no celular: no computador a navegacao fica no menu lateral -->
       <ul class="navbar-nav d-lg-none mb-2">
         <li class="nav-item">
+          <a class="nav-link" routerLink="/inicio" routerLinkActive="active" (click)="menuMobile.hide()">Início</a>
+        </li>
+        <li class="nav-item">
           <a class="nav-link" routerLink="/produtos" routerLinkActive="active" (click)="menuMobile.hide()">Produtos</a>
         </li>
         <li class="nav-item">
@@ -34,6 +37,8 @@
 <div class="d-flex">
   <aside class="sidebar d-none d-lg-block border-end">
     <div class="list-group list-group-flush">
+      <a routerLink="/inicio" routerLinkActive="active"
+         class="list-group-item list-group-item-action">Início</a>
       <a routerLink="/produtos" routerLinkActive="active"
          class="list-group-item list-group-item-action">Produtos</a>
       <a routerLink="/clientes" routerLinkActive="active"
