@@ -5,16 +5,19 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { AlertService } from '../core/services/alert.service';
 import { Cliente, ClienteRequest } from '../models/cliente.model';
+import { InfoPagina } from '../models/pagina.model';
 import { AuthService } from '../services/auth.service';
 import { ClienteService } from '../services/cliente.service';
 import { ModoFormulario, modoFormularioPelaUrl } from '../shared/formulario-pela-url';
 import { EnderecoService } from '../services/endereco.service';
 import { formatarCep, formatarCpfCnpj, formatarTelefone, somenteDigitos } from '../shared/formatadores';
 import { MascaraDirective } from '../shared/mascara.directive';
+import { Ordenacao } from '../shared/ordenacao';
+import { PaginadorComponent } from '../shared/paginador.component';
 
 @Component({
   selector: 'app-clientes',
-  imports: [ReactiveFormsModule, MdbFormsModule, MascaraDirective],
+  imports: [ReactiveFormsModule, MdbFormsModule, MascaraDirective, PaginadorComponent],
   templateUrl: './clientes.component.html'
 })
 export class ClientesComponent implements OnInit {
@@ -24,6 +27,14 @@ export class ClientesComponent implements OnInit {
   readonly form;
 
   clientes: Cliente[] = [];
+
+  // Paginacao (PIC-31): o back devolve uma pagina por vez
+  infoPagina: InfoPagina | null = null;
+  paginaAtual = 0; // comeca em 0, como no back
+  tamanhoPagina = 10;
+  readonly ordenacao = new Ordenacao('nome');
+  private filtroAplicado?: string; // o filtro da ultima busca (nao o que esta sendo digitado)
+
   carregando = false;
   salvando = false;
   buscandoCep = false;
@@ -76,11 +87,19 @@ export class ClientesComponent implements OnInit {
       .subscribe((modo) => this.aplicarModo(modo));
   }
 
-  carregar(nome?: string): void {
+  carregar(): void {
     this.carregando = true;
-    this.clienteService.listar(nome).subscribe({
+    const consulta = { page: this.paginaAtual, size: this.tamanhoPagina, sort: this.ordenacao.sort };
+    this.clienteService.listar(this.filtroAplicado, consulta).subscribe({
       next: (pagina) => {
+        // Pagina ficou vazia (ex.: excluiu o unico item da ultima pagina): volta para a ultima que existe
+        if (pagina.content.length === 0 && this.paginaAtual > 0) {
+          this.paginaAtual = Math.max(pagina.page.totalPages - 1, 0);
+          this.carregar();
+          return;
+        }
         this.clientes = pagina.content;
+        this.infoPagina = pagina.page;
         this.carregando = false;
       },
       error: () => {
@@ -90,12 +109,32 @@ export class ClientesComponent implements OnInit {
     });
   }
 
+  // Nova busca, novo tamanho ou nova ordenacao sempre voltam para a primeira pagina
   buscar(): void {
-    this.carregar(this.filtroAtual());
+    this.filtroAplicado = this.filtroAtual();
+    this.paginaAtual = 0;
+    this.carregar();
   }
 
   limparFiltro(): void {
     this.filtroNome.setValue('');
+    this.buscar();
+  }
+
+  irParaPagina(numero: number): void {
+    this.paginaAtual = numero;
+    this.carregar();
+  }
+
+  mudarTamanhoPagina(tamanho: number): void {
+    this.tamanhoPagina = tamanho;
+    this.paginaAtual = 0;
+    this.carregar();
+  }
+
+  ordenarPor(campo: string): void {
+    this.ordenacao.alternar(campo);
+    this.paginaAtual = 0;
     this.carregar();
   }
 
@@ -217,7 +256,7 @@ export class ClientesComponent implements OnInit {
           `"${request.nome}" foi salvo com sucesso.`
         );
         this.fecharFormulario();
-        this.carregar(this.filtroAtual());
+        this.carregar();
       },
       error: () => {
         // O interceptor global ja exibe o alerta de erro; o formulario permanece aberto
@@ -238,7 +277,7 @@ export class ClientesComponent implements OnInit {
     this.clienteService.excluir(cliente.id).subscribe({
       next: () => {
         this.alertService.sucesso('Cliente excluido', `"${cliente.nome}" foi removido.`);
-        this.carregar(this.filtroAtual());
+        this.carregar();
       },
       error: () => {
         // O interceptor global ja exibe o alerta de erro

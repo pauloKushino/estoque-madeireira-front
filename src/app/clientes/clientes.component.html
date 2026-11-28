@@ -194,11 +194,15 @@
         <table class="table table-hover align-middle">
           <thead>
             <tr>
-              <th>Nome</th>
+              <th [attr.aria-sort]="ordenacao.campo === 'nome' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
+                <button type="button" class="coluna-ordenavel" (click)="ordenarPor('nome')">Nome {{ ordenacao.seta('nome') }}</button>
+              </th>
               <th>CPF/CNPJ</th>
               <th>Telefone</th>
               <th>E-mail</th>
-              <th>Cidade/UF</th>
+              <th [attr.aria-sort]="ordenacao.campo === 'cidade' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
+                <button type="button" class="coluna-ordenavel" (click)="ordenarPor('cidade')">Cidade/UF {{ ordenacao.seta('cidade') }}</button>
+              </th>
               @if (authService.isAdmin()) {
                 <th class="text-end">Ações</th>
               }
@@ -223,6 +227,12 @@
           </tbody>
         </table>
       </div>
+      @if (infoPagina) {
+        <app-paginador
+          [pagina]="infoPagina"
+          (paginaMudou)="irParaPagina($event)"
+          (tamanhoMudou)="mudarTamanhoPagina($event)" />
+      }
     }
   </div>
 </div>
