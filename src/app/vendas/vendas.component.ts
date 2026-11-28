@@ -1,6 +1,5 @@
-import { CurrencyPipe, DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
-import localePt from '@angular/common/locales/pt';
-import { Component, LOCALE_ID, OnInit } from '@angular/core';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -19,8 +18,6 @@ import { ClienteService } from '../services/cliente.service';
 import { ProdutoService } from '../services/produto.service';
 import { VendaService } from '../services/venda.service';
 
-registerLocaleData(localePt);
-
 type ItemVendaForm = FormGroup<{
   produtoId: FormControl<number | null>;
   quantidade: FormControl<number | null>;
@@ -38,7 +35,7 @@ function quantidadePositiva(control: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-vendas',
   imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, DecimalPipe],
-  providers: [{ provide: LOCALE_ID, useValue: 'pt-BR' }, CurrencyPipe],
+  providers: [CurrencyPipe],
   templateUrl: './vendas.component.html',
   styleUrl: './vendas.component.scss'
 })
@@ -142,11 +139,12 @@ export class VendasComponent implements OnInit {
 
     this.registrando = true;
     this.vendaService.criar(request).subscribe({
-      next: () => {
+      next: (venda) => {
         this.registrando = false;
+        // Mostra o total calculado pelo back-end, que e o valor oficial da venda
         this.alertService.sucesso(
-          'Venda registrada',
-          `Total: ${this.currency.transform(this.totalVenda, 'BRL')}`
+          `Venda #${venda.id} registrada`,
+          `Total: ${this.currency.transform(venda.valorTotal, 'BRL')}`
         );
         this.fecharFormulario();
         this.carregarVendas();
@@ -194,11 +192,43 @@ export class VendasComponent implements OnInit {
     return control.invalid && control.touched;
   }
 
+  produtoDoItem(item: ItemVendaForm): Produto | undefined {
+    const produtoId = item.controls.produtoId.value;
+    return this.produtos.find((p) => p.id === produtoId);
+  }
+
+  rotuloUnidade(produto: Produto): string {
+    return this.rotulosUnidade[produto.unidadeMedida];
+  }
+
+  passoQuantidade(item: ItemVendaForm): string {
+    return this.produtoDoItem(item)?.unidadeMedida === 'UNIDADE' ? '1' : '0.001';
+  }
+
   private criarItemGroup(): ItemVendaForm {
-    return this.formBuilder.nonNullable.group({
-      produtoId: [null as number | null, Validators.required],
-      quantidade: [null as number | null, [Validators.required, quantidadePositiva]]
-    });
+    return this.formBuilder.nonNullable.group(
+      {
+        produtoId: [null as number | null, Validators.required],
+        quantidade: [null as number | null, [Validators.required, quantidadePositiva]]
+      },
+      { validators: (grupo) => this.validarEstoque(grupo as ItemVendaForm) }
+    );
+  }
+
+  // Confere a quantidade com o produto escolhido: inteira para UNIDADE e sem passar do estoque
+  private validarEstoque(item: ItemVendaForm): ValidationErrors | null {
+    const produto = this.produtoDoItem(item);
+    const quantidade = Number(item.controls.quantidade.value);
+    if (!produto || !quantidade || quantidade <= 0) {
+      return null;
+    }
+    if (produto.unidadeMedida === 'UNIDADE' && !Number.isInteger(quantidade)) {
+      return { quantidadeInteira: true };
+    }
+    if (quantidade > produto.quantidadeEstoque) {
+      return { estoqueInsuficiente: true };
+    }
+    return null;
   }
 
   private carregarClientes(): void {

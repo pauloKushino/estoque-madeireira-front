@@ -1,9 +1,16 @@
 .sidebar {
   width: 220px;
   min-height: calc(100vh - 56px);
+  background-color: #fff;
+}
+
+// Sem isso o conteudo (ex.: tabelas largas) estica a pagina no celular,
+// porque item flex nao encolhe abaixo da largura do conteudo por padrao
+main {
+  min-width: 0;
 }
 
 .sidebar .list-group-item.active {
-  background-color: #3b71ca;
-  border-color: #3b71ca;
+  background-color: var(--mdb-primary);
+  border-color: var(--mdb-primary);
 }

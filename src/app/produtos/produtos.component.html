@@ -1,22 +1,25 @@
+<div class="page-header">
+  <div>
+    <h1>Produtos</h1>
+    <p>Madeiras e materiais em estoque, com preço e alerta de estoque mínimo.</p>
+  </div>
+  <button
+    type="button"
+    class="btn btn-primary"
+    (click)="abrirNovo()"
+    [disabled]="formVisivel">
+    Novo Produto
+  </button>
+</div>
+
 <div class="card">
   <div class="card-body">
-
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h4 class="card-title mb-0">Produtos</h4>
-      <button
-        type="button"
-        class="btn btn-primary"
-        (click)="abrirNovo()"
-        [disabled]="formVisivel">
-        Novo Produto
-      </button>
-    </div>
 
     @if (formVisivel) {
       <form
         [formGroup]="form"
         (ngSubmit)="salvar()"
-        class="border rounded p-3 mb-4 bg-light">
+        class="form-cadastro">
 
         <h5 class="mb-3">{{ produtoEmEdicao ? 'Editar produto' : 'Novo produto' }}</h5>
 
@@ -113,16 +116,16 @@
           </div>
         </div>
 
-        <div class="d-flex gap-2">
-          <button type="submit" class="btn btn-primary" [disabled]="salvando">
-            {{ salvando ? 'Salvando...' : 'Salvar' }}
-          </button>
+        <div class="d-flex justify-content-end gap-2">
           <button
             type="button"
             class="btn btn-outline-secondary"
             (click)="fecharFormulario()"
             [disabled]="salvando">
             Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="salvando">
+            {{ salvando ? 'Salvando...' : 'Salvar' }}
           </button>
         </div>
       </form>
