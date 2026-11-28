@@ -1,14 +1,18 @@
+<div class="page-header">
+  <div>
+    <h1>Vendas</h1>
+    <p>Registre vendas com vários itens; o estoque é baixado automaticamente.</p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="abrirNovaVenda()" [disabled]="formVisivel">
+    Nova Venda
+  </button>
+</div>
+
 <div class="card">
   <div class="card-body">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h4 class="card-title mb-0">Vendas</h4>
-      <button type="button" class="btn btn-primary" (click)="abrirNovaVenda()" [disabled]="formVisivel">
-        Nova Venda
-      </button>
-    </div>
 
     @if (formVisivel) {
-      <div class="border rounded p-3 mb-4 bg-light">
+      <div class="form-cadastro">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h5 class="mb-0">Nova Venda</h5>
           <button type="button" class="btn-close" aria-label="Fechar" (click)="fecharFormulario()" [disabled]="registrando"></button>

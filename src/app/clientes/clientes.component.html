@@ -1,13 +1,17 @@
-<div class="card mb-4">
+<div class="page-header">
+  <div>
+    <h1>Clientes</h1>
+    <p>Cadastro de clientes, com endereço preenchido pelo CEP (ViaCEP).</p>
+  </div>
+  <button type="button" class="btn btn-primary" (click)="abrirNovo()" [disabled]="formVisivel">Novo Cliente</button>
+</div>
+
+<div class="card">
   <div class="card-body">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h4 class="card-title mb-0">Clientes</h4>
-      <button type="button" class="btn btn-primary" (click)="abrirNovo()" [disabled]="formVisivel">Novo Cliente</button>
-    </div>
 
     @if (formVisivel) {
-      <div class="border rounded p-3 mb-4 bg-light">
-        <h5 class="card-title mb-3">{{ clienteEmEdicao ? 'Editar cliente' : 'Novo cliente' }}</h5>
+      <div class="form-cadastro">
+        <h5 class="mb-3">{{ clienteEmEdicao ? 'Editar cliente' : 'Novo cliente' }}</h5>
 
         <form [formGroup]="form" (ngSubmit)="salvar()">
           <div class="row">
@@ -139,7 +143,7 @@
           </div>
 
           <div class="d-flex justify-content-end">
-            <button type="button" class="btn btn-secondary me-2" (click)="fecharFormulario()">Cancelar</button>
+            <button type="button" class="btn btn-outline-secondary me-2" (click)="fecharFormulario()" [disabled]="salvando">Cancelar</button>
             <button type="submit" class="btn btn-primary" [disabled]="salvando">
               @if (salvando) {
                 <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
@@ -153,22 +157,22 @@
       </div>
     }
 
-    <div class="row align-items-end mb-3">
+    <div class="row g-2 align-items-end mb-3">
       <div class="col-md-4">
-        <mdb-form-control>
-          <input
-            mdbInput
-            type="text"
-            class="form-control"
-            id="filtroNome"
-            [formControl]="filtroNome"
-            (keydown.enter)="buscar()" />
-          <label mdbLabel class="form-label" for="filtroNome">Filtrar por nome</label>
-        </mdb-form-control>
+        <label class="form-label" for="filtroNome">Filtrar por nome</label>
+        <input
+          type="text"
+          id="filtroNome"
+          class="form-control"
+          [formControl]="filtroNome"
+          (keydown.enter)="buscar()"
+          placeholder="Digite o nome do cliente" />
       </div>
-      <div class="col-md-8">
-        <button type="button" class="btn btn-primary me-2" (click)="buscar()">Buscar</button>
-        <button type="button" class="btn btn-secondary" (click)="limparFiltro()">Limpar</button>
+      <div class="col-auto">
+        <button type="button" class="btn btn-primary" (click)="buscar()">Buscar</button>
+      </div>
+      <div class="col-auto">
+        <button type="button" class="btn btn-outline-secondary" (click)="limparFiltro()">Limpar</button>
       </div>
     </div>
 
@@ -178,6 +182,8 @@
           <span class="visually-hidden">Carregando...</span>
         </div>
       </div>
+    } @else if (clientes.length === 0) {
+      <p class="text-muted mb-0">Nenhum cliente encontrado.</p>
     } @else {
       <div class="table-responsive">
         <table class="table table-hover align-middle">
@@ -208,10 +214,6 @@
           </tbody>
         </table>
       </div>
-
-      @if (clientes.length === 0) {
-        <p class="text-muted mb-0">Nenhum cliente encontrado.</p>
-      }
     }
   </div>
 </div>
