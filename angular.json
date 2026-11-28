@@ -36,7 +36,6 @@
               }
             ],
             "styles": [
-              "node_modules/mdb-angular-ui-kit/assets/scss/mdb.scss",
               "src/styles.scss"
             ],
             "scripts": []
@@ -96,7 +95,6 @@
               }
             ],
             "styles": [
-              "node_modules/mdb-angular-ui-kit/assets/scss/mdb.scss",
               "src/styles.scss"
             ],
             "scripts": []

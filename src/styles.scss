@@ -1,1 +1,59 @@
-/* You can add global styles to this file, and also import other style files */
+// ===== Tema da madeireira =====
+// As variaveis abaixo precisam vir ANTES do import do MDB: elas substituem
+// as cores padrao (azul) em botoes, links, campos com foco, badges etc.
+$primary: #8b5a2b;   // marrom madeira
+$secondary: #6c757d;
+
+@import 'mdb-angular-ui-kit/assets/scss/mdb';
+
+:root {
+  --madeira-escura: #3e2a1e;  // barra de navegacao
+  --madeira-fundo: #f6f3ef;   // fundo das paginas
+}
+
+body {
+  background-color: var(--madeira-fundo);
+}
+
+// Barra de navegacao no tom escuro da madeira
+.navbar-madeira {
+  background-color: var(--madeira-escura);
+}
+
+// Cabecalho padrao das telas: titulo, descricao curta e botao principal
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+  }
+
+  p {
+    color: $secondary;
+    margin-bottom: 0;
+  }
+}
+
+// Caixa dos formularios de cadastro (Produtos, Clientes e Vendas)
+.form-cadastro {
+  border: 1px solid var(--mdb-border-color);
+  border-left: 4px solid $primary;
+  border-radius: 0.5rem;
+  background-color: #fff;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+// Cabecalho das tabelas um pouco mais discreto
+.table thead th {
+  font-weight: 600;
+  color: var(--madeira-escura);
+  white-space: nowrap;
+}
