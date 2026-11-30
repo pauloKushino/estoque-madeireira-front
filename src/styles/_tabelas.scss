@@ -133,3 +133,18 @@ tr.linha-aberta > td {
   background-color: var(--c-superficie);
   border-radius: 0 0 var(--raio-lg) var(--raio-lg);
 }
+
+// Circulo com a inicial do cliente na tabela
+.avatar-letra {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background-color: var(--c-madeira-suave);
+  color: var(--c-madeira-texto);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
