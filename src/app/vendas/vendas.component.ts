@@ -19,6 +19,7 @@ import { ClienteService } from '../services/cliente.service';
 import { ProdutoService } from '../services/produto.service';
 import { VendaService } from '../services/venda.service';
 import { Ordenacao } from '../shared/ordenacao';
+import { IconeComponent } from '../shared/icone.component';
 import { PaginadorComponent } from '../shared/paginador.component';
 
 type ItemVendaForm = FormGroup<{
@@ -37,7 +38,7 @@ function quantidadePositiva(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-vendas',
-  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, DecimalPipe, PaginadorComponent],
+  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, DecimalPipe, PaginadorComponent, IconeComponent],
   providers: [CurrencyPipe],
   templateUrl: './vendas.component.html',
   styleUrl: './vendas.component.scss'
