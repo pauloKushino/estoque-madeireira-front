@@ -1,0 +1,77 @@
+// ===== Base: fonte, fundo, titulos, foco =====
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--fonte);
+  font-size: 0.9375rem; // 15px: confortavel para telas de gestao
+  line-height: 1.5;
+  color: var(--c-texto);
+  background-color: var(--c-fundo);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  font-family: var(--fonte);
+  color: var(--c-texto);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+a {
+  color: var(--c-primaria);
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--c-primaria-hover);
+  }
+}
+
+// Numeros alinhados (valores, quantidades, datas) ficam mais faceis de comparar
+.numero,
+.table td.text-end,
+.table th.text-end {
+  font-variant-numeric: tabular-nums;
+}
+
+// Foco visivel e consistente para quem navega pelo teclado
+:focus-visible {
+  outline: 2px solid var(--c-primaria);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--c-primaria-suave);
+  color: var(--c-primaria-texto);
+}
+
+.text-muted {
+  color: var(--c-texto-suave) !important;
+}
+
+.text-danger {
+  color: var(--c-perigo) !important;
+}
+
+// Texto so para leitores de tela (o Bootstrap ja tem visually-hidden; aqui um alias curto)
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
