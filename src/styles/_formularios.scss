@@ -218,3 +218,27 @@
     line-height: 1.2;
   }
 }
+
+// Quadrado vazio no lugar da foto (produto ainda sem imagem)
+.upload-vazio {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--raio);
+  background-color: var(--c-superficie);
+  border: 1px solid var(--c-borda);
+  color: #8a938e;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+@media (max-width: 575.98px) {
+  .upload-foto {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
