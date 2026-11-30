@@ -1,25 +1,71 @@
-<div class="login-wrapper d-flex justify-content-center align-items-center">
-  <div class="card shadow-4 login-card">
-    <div class="card-body p-4">
+<div class="login">
 
-      <h4 class="text-center mb-1">Estoque Madeireira</h4>
-      <p class="text-center text-muted mb-4">Acesse sua conta</p>
+  <!-- Lado da marca (no celular vira uma faixa pequena no topo) -->
+  <section class="login-marca" aria-hidden="true">
+    <div class="marca">
+      <span class="marca-icone"><app-icone nome="marca" [tamanho]="24" /></span>
+      <span>
+        <strong>Madeireira</strong>
+        <small>Estoque &amp; Vendas</small>
+      </span>
+    </div>
 
-      <form [formGroup]="form" (ngSubmit)="entrar()">
-        <mdb-form-control class="mb-4">
-          <input mdbInput type="text" id="usuario" class="form-control" formControlName="usuario" />
-          <label mdbLabel class="form-label" for="usuario">Usuario</label>
-        </mdb-form-control>
+    <div class="login-chamada">
+      <h2>Controle de estoque e vendas da madeireira, num só lugar.</h2>
+      <ul>
+        <li><app-icone nome="check" [tamanho]="16" /> Estoque com alerta de mínimo</li>
+        <li><app-icone nome="check" [tamanho]="16" /> Clientes com endereço pelo CEP</li>
+        <li><app-icone nome="check" [tamanho]="16" /> Vendas que baixam o estoque sozinhas</li>
+      </ul>
+    </div>
 
-        <mdb-form-control class="mb-4">
-          <input mdbInput type="password" id="senha" class="form-control" formControlName="senha" />
-          <label mdbLabel class="form-label" for="senha">Senha</label>
-        </mdb-form-control>
+    <small class="login-rodape">Projeto de Integração de Sistemas</small>
+  </section>
 
-        <button type="submit" class="btn btn-primary btn-block w-100" [disabled]="entrando">
-          {{ entrando ? 'Entrando...' : 'Entrar' }}
+  <!-- Lado do formulario -->
+  <main class="login-form">
+    <div class="login-caixa">
+      <h1>Entrar</h1>
+      <p class="login-sub">Use o usuário e a senha da sua conta.</p>
+
+      <form [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+        <div class="mb-3">
+          <label class="form-label" for="usuario">Usuário</label>
+          <input
+            type="text"
+            id="usuario"
+            class="form-control form-control-lg"
+            formControlName="usuario"
+            autocomplete="username"
+            placeholder="Seu usuário" />
+          @if (form.controls.usuario.touched && form.controls.usuario.invalid) {
+            <small class="campo-erro">Informe o usuário.</small>
+          }
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label" for="senha">Senha</label>
+          <input
+            type="password"
+            id="senha"
+            class="form-control form-control-lg"
+            formControlName="senha"
+            autocomplete="current-password"
+            placeholder="Sua senha" />
+          @if (form.controls.senha.touched && form.controls.senha.invalid) {
+            <small class="campo-erro">Informe a senha.</small>
+          }
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 btn-entrar" [disabled]="entrando">
+          @if (entrando) {
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            Entrando...
+          } @else {
+            Entrar <app-icone nome="seta" [tamanho]="16" />
+          }
         </button>
       </form>
     </div>
-  </div>
+  </main>
 </div>
