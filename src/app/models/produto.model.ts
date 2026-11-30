@@ -7,6 +7,9 @@ export interface Produto {
   quantidadeEstoque: number;
   precoUnitario: number;
   estoqueMinimo?: number;
+  // Nome do arquivo salvo no servidor (ex.: "3f2a...c1.png"); null se o produto nao tem foto.
+  // A foto em si vem de GET /produtos/{id}/imagem (ver ProdutoService.buscarImagem)
+  imagem?: string | null;
 }
 
 export interface ProdutoRequest {

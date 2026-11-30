@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
+import { SEM_ALERTA_GLOBAL } from '../core/interceptors/error.interceptor';
 import { Pagina } from '../models/pagina.model';
 import { Produto } from '../models/produto.model';
 import { ProdutoService } from './produto.service';
@@ -56,5 +57,34 @@ describe('ProdutoService', () => {
     expect(req.request.params.get('page')).toBe('0');
     expect(req.request.params.has('nome')).toBeFalse();
     req.flush(pagina);
+  });
+
+  it('enviarImagem faz POST multipart com o arquivo no campo "arquivo"', () => {
+    const arquivo = new File(['bytes'], 'foto.png', { type: 'image/png' });
+    let resposta: Produto | undefined;
+    service.enviarImagem(7, arquivo).subscribe((p) => (resposta = p));
+
+    const req = http.expectOne(`${url}/7/imagem`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body instanceof FormData).toBeTrue();
+    expect((req.request.body as FormData).get('arquivo')).toBe(arquivo);
+    const produto = { ...pagina.content[0], id: 7, imagem: 'abc.png' };
+    req.flush(produto);
+
+    expect(resposta).toEqual(produto);
+  });
+
+  it('buscarImagem baixa a imagem como Blob e pede para nao mostrar alerta global', () => {
+    let resposta: Blob | undefined;
+    service.buscarImagem(7).subscribe((b) => (resposta = b));
+
+    const req = http.expectOne(`${url}/7/imagem`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.responseType).toBe('blob');
+    expect(req.request.context.get(SEM_ALERTA_GLOBAL)).toBeTrue();
+    const blob = new Blob(['png'], { type: 'image/png' });
+    req.flush(blob);
+
+    expect(resposta).toBe(blob);
   });
 });

@@ -1,7 +1,12 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { AlertService } from '../services/alert.service';
+
+// "Etiqueta" opcional que uma requisicao pode levar para pedir: nao mostre o alerta de erro.
+// Padrao false (todas as requisicoes continuam com alerta). Uso: ProdutoService.buscarImagem,
+// em que a propria tela trata a falha (mostra a miniatura vazia em vez de um popup).
+export const SEM_ALERTA_GLOBAL = new HttpContextToken<boolean>(() => false);
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const alertService = inject(AlertService);
@@ -10,7 +15,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((erro: HttpErrorResponse) => {
       // 401 nao e tratado aqui, para nao mostrar dois avisos:
       // no login quem avisa e a tela de login; nas outras telas, o authInterceptor (sessao expirada)
-      if (erro.status === 401) {
+      if (erro.status === 401 || req.context.get(SEM_ALERTA_GLOBAL)) {
         return throwError(() => erro);
       }
 

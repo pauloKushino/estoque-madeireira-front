@@ -52,6 +52,15 @@ body {
   margin-bottom: 1.5rem;
 }
 
+// Pre-visualizacao da foto escolhida no formulario de produto (PIC-32)
+.preview-imagem {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 0.375rem;
+  border: 1px solid var(--mdb-border-color);
+}
+
 // Cabecalho das tabelas um pouco mais discreto
 .table thead th {
   font-weight: 600;
