@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
+import { of, switchMap, tap } from 'rxjs';
 import { AlertService } from '../core/services/alert.service';
 import { InfoPagina } from '../models/pagina.model';
 import { Produto, ProdutoRequest, UnidadeMedida } from '../models/produto.model';
@@ -11,6 +12,8 @@ import { AuthService } from '../services/auth.service';
 import { ProdutoService } from '../services/produto.service';
 import { estaComEstoqueBaixo } from '../shared/estoque';
 import { ModoFormulario, modoFormularioPelaUrl } from '../shared/formulario-pela-url';
+import { TIPOS_IMAGEM_ACEITOS, validarImagem } from '../shared/imagem';
+import { MiniaturaProdutoComponent } from '../shared/miniatura-produto.component';
 import { Ordenacao } from '../shared/ordenacao';
 import { PaginadorComponent } from '../shared/paginador.component';
 
@@ -30,7 +33,7 @@ function precoPositivo(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-produtos',
-  imports: [ReactiveFormsModule, MdbFormsModule, CurrencyPipe, DecimalPipe, PaginadorComponent],
+  imports: [ReactiveFormsModule, MdbFormsModule, CurrencyPipe, DecimalPipe, PaginadorComponent, MiniaturaProdutoComponent],
   templateUrl: './produtos.component.html'
 })
 export class ProdutosComponent implements OnInit {
@@ -59,6 +62,13 @@ export class ProdutosComponent implements OnInit {
   formVisivel = false;
   produtoEmEdicao: Produto | null = null;
 
+  // Imagem (PIC-32). O <input type="file"> fica FORA do FormGroup: um FormControl guardaria so o
+  // texto "C:\fakepath\foto.png", nao o arquivo. Entao guardamos o File aqui, na mao.
+  readonly tiposImagemAceitos = TIPOS_IMAGEM_ACEITOS.join(','); // vira o accept="..." do input
+  arquivoImagem: File | null = null; // escolhido, mas ainda nao enviado
+  previewImagem: string | null = null; // URL local (blob:) para mostrar a miniatura antes de salvar
+  erroImagem: string | null = null;
+
   // Publico para o template: @if (authService.isAdmin()) esconde os botoes de cadastro do USER
   readonly authService = inject(AuthService);
   private readonly router = inject(Router);
@@ -80,6 +90,8 @@ export class ProdutosComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Ao sair da tela, libera a URL da pre-visualizacao (se houver)
+    this.destroyRef.onDestroy(() => this.limparImagemEscolhida());
     this.carregar();
     // Abre/fecha o formulario conforme a URL (/produtos, /produtos/novo, /produtos/:id/editar)
     modoFormularioPelaUrl(this.route, this.router)
@@ -169,12 +181,14 @@ export class ProdutosComponent implements OnInit {
   private mostrarFormularioNovo(): void {
     this.produtoEmEdicao = null;
     this.form.reset();
+    this.limparImagemEscolhida();
     this.formVisivel = true;
   }
 
   private mostrarFormularioEdicao(produto: Produto): void {
     this.produtoEmEdicao = produto;
     this.form.reset();
+    this.limparImagemEscolhida();
     this.form.patchValue({
       nome: produto.nome,
       unidadeMedida: produto.unidadeMedida,
@@ -189,6 +203,42 @@ export class ProdutosComponent implements OnInit {
     this.formVisivel = false;
     this.produtoEmEdicao = null;
     this.form.reset();
+    this.limparImagemEscolhida();
+  }
+
+  // (change) do <input type="file">: valida e gera a pre-visualizacao. Nada vai para o back ainda.
+  selecionarImagem(input: HTMLInputElement): void {
+    const arquivo = input.files?.[0];
+    this.limparImagemEscolhida();
+    if (!arquivo) {
+      return; // a pessoa abriu a janela e cancelou
+    }
+
+    const erro = validarImagem(arquivo);
+    if (erro) {
+      this.erroImagem = erro;
+      input.value = ''; // esvazia o campo, para nao parecer que o arquivo foi aceito
+      return;
+    }
+
+    this.arquivoImagem = arquivo;
+    // URL que aponta para o arquivo na memoria do navegador: o <img> exibe sem chamar o servidor
+    this.previewImagem = URL.createObjectURL(arquivo);
+  }
+
+  // Botao "Remover" da imagem escolhida (so desfaz a escolha; a foto ja salva no back continua)
+  removerImagemEscolhida(input: HTMLInputElement): void {
+    this.limparImagemEscolhida();
+    input.value = ''; // sem isso, escolher o MESMO arquivo de novo nao dispararia o (change)
+  }
+
+  private limparImagemEscolhida(): void {
+    if (this.previewImagem) {
+      URL.revokeObjectURL(this.previewImagem); // cada createObjectURL ocupa memoria ate ser revogado
+    }
+    this.arquivoImagem = null;
+    this.previewImagem = null;
+    this.erroImagem = null;
   }
 
   salvar(): void {
@@ -209,13 +259,22 @@ export class ProdutosComponent implements OnInit {
     }
 
     const emEdicao = this.produtoEmEdicao;
+    const arquivo = this.arquivoImagem;
     this.salvando = true;
 
     const operacao = emEdicao
       ? this.produtoService.atualizar(emEdicao.id, request)
       : this.produtoService.criar(request);
 
-    operacao.subscribe({
+    // Duas requisicoes em sequencia: 1) salva os dados (JSON)  2) se escolheu foto, envia a foto.
+    // A foto precisa do id, e no cadastro novo o id so existe depois do passo 1.
+    // switchMap: "quando a primeira responder, troque pela segunda". of(produto): "nao ha foto,
+    // siga em frente com o produto que ja temos".
+    let produtoSalvo: Produto | null = null;
+    operacao.pipe(
+      tap((produto) => (produtoSalvo = produto)),
+      switchMap((produto) => (arquivo ? this.produtoService.enviarImagem(produto.id, arquivo) : of(produto)))
+    ).subscribe({
       next: () => {
         this.salvando = false;
         this.alertService.sucesso(
@@ -226,8 +285,15 @@ export class ProdutosComponent implements OnInit {
         this.carregar();
       },
       error: () => {
-        // O interceptor global ja exibe o alerta de erro; o formulario permanece aberto
+        // O interceptor global ja exibe o alerta de erro (ex.: 413 "A imagem deve ter no maximo 2 MB")
         this.salvando = false;
+        const salvo: Produto | null = produtoSalvo;
+        if (salvo && !emEdicao) {
+          // Os dados foram salvos e so a foto falhou: o produto JA existe. Abre a edicao dele
+          // para a pessoa tentar outra foto (senao "Salvar" de novo criaria um produto repetido).
+          this.carregar();
+          this.router.navigate(['/produtos', salvo.id, 'editar']);
+        }
       }
     });
   }

@@ -119,6 +119,46 @@
           </div>
         </div>
 
+        <!-- Foto do produto (PIC-32). Vai para o back so ao clicar em Salvar, depois dos dados. -->
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label class="form-label" for="imagem">Foto (opcional)</label>
+            <!-- #inputImagem cria uma referencia ao elemento, que passamos para os metodos -->
+            <input
+              #inputImagem
+              type="file"
+              id="imagem"
+              class="form-control"
+              [accept]="tiposImagemAceitos"
+              (change)="selecionarImagem(inputImagem)" />
+            <small class="text-muted d-block">JPG ou PNG, até 2 MB.</small>
+            @if (erroImagem) {
+              <small class="text-danger d-block">{{ erroImagem }}</small>
+            }
+          </div>
+
+          <div class="col-md-6 d-flex align-items-end gap-3 mt-2 mt-md-0">
+            @if (previewImagem) {
+              <!-- Arquivo escolhido agora: mostra direto da memoria do navegador -->
+              <img [src]="previewImagem" alt="Pré-visualização da foto escolhida" class="preview-imagem" />
+              <div>
+                <small class="text-muted d-block">{{ arquivoImagem?.name }}</small>
+                <button type="button" class="btn btn-link btn-sm px-0" (click)="removerImagemEscolhida(inputImagem)">
+                  Remover
+                </button>
+              </div>
+            } @else if (produtoEmEdicao && produtoEmEdicao.imagem) {
+              <!-- Editando um produto que ja tem foto: mostra a que esta salva no back -->
+              <app-miniatura-produto
+                [produtoId]="produtoEmEdicao.id"
+                [imagem]="produtoEmEdicao.imagem"
+                [nome]="produtoEmEdicao.nome"
+                [tamanho]="96" />
+              <small class="text-muted">Foto atual. Escolha outra para trocar.</small>
+            }
+          </div>
+        </div>
+
         <div class="d-flex justify-content-end gap-2">
           <button
             type="button"
@@ -169,6 +209,7 @@
               <th scope="col" [attr.aria-sort]="ordenacao.campo === 'id' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
                 <button type="button" class="coluna-ordenavel" (click)="ordenarPor('id')">ID {{ ordenacao.seta('id') }}</button>
               </th>
+              <th scope="col">Foto</th>
               <th scope="col" [attr.aria-sort]="ordenacao.campo === 'nome' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
                 <button type="button" class="coluna-ordenavel" (click)="ordenarPor('nome')">Nome {{ ordenacao.seta('nome') }}</button>
               </th>
@@ -189,6 +230,12 @@
             @for (produto of produtos; track produto.id) {
               <tr>
                 <td>{{ produto.id }}</td>
+                <td>
+                  <app-miniatura-produto
+                    [produtoId]="produto.id"
+                    [imagem]="produto.imagem"
+                    [nome]="produto.nome" />
+                </td>
                 <td>{{ produto.nome }}</td>
                 <td>{{ rotuloUnidade(produto.unidadeMedida) }}</td>
                 <td class="text-end">
