@@ -9,11 +9,12 @@ import { ClienteService } from '../services/cliente.service';
 import { ProdutoService } from '../services/produto.service';
 import { VendaService } from '../services/venda.service';
 import { estaComEstoqueBaixo } from '../shared/estoque';
+import { IconeComponent } from '../shared/icone.component';
 
 // Tela inicial: um resumo do sistema montado so com os endpoints que ja existem
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, CurrencyPipe, DatePipe, DecimalPipe],
+  imports: [RouterLink, CurrencyPipe, DatePipe, DecimalPipe, IconeComponent],
   templateUrl: './inicio.component.html'
 })
 export class InicioComponent implements OnInit {
@@ -83,6 +84,15 @@ export class InicioComponent implements OnInit {
 
   nomeCliente(clienteId: number): string {
     return this.nomesClientes.get(clienteId) ?? `Cliente #${clienteId}`;
+  }
+
+  // So para o desenho da barrinha: quanto do estoque minimo ainda resta (0 a 100%)
+  nivelEstoque(produto: Produto): number {
+    const minimo = Number(produto.estoqueMinimo);
+    if (!minimo) {
+      return 0;
+    }
+    return Math.max(0, Math.min(100, (Number(produto.quantidadeEstoque) / minimo) * 100));
   }
 }
 
