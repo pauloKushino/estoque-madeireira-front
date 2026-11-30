@@ -66,7 +66,7 @@
 
       <span class="topo-data d-none d-md-inline-flex">
         <app-icone nome="calendario" [tamanho]="16" />
-        {{ hoje | date: "EEEE, d 'de' MMMM" }}
+        <span class="topo-data-texto">{{ hoje | date: "EEEE, d 'de' MMMM" }}</span>
       </span>
 
       <!-- Usuario logado + perfil, ao lado do botao Sair -->

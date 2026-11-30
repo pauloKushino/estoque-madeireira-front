@@ -148,3 +148,36 @@ tr.linha-aberta > td {
   font-weight: 700;
   text-transform: uppercase;
 }
+
+// No celular: menos respiro nas laterais do card e da tabela
+@media (max-width: 575.98px) {
+  .card-body {
+    padding: 1rem;
+  }
+
+  .tabela-card {
+    margin: 0 -1rem;
+
+    .table > :not(caption) > * > *:first-child {
+      padding-left: 1rem;
+    }
+
+    .table > :not(caption) > * > *:last-child {
+      padding-right: 1rem;
+    }
+  }
+
+  .rodape-tabela {
+    margin: 0 -1rem -1rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .tabela-card-fim {
+    margin-bottom: -1rem;
+  }
+
+  .celula-principal {
+    min-width: 9rem;
+    display: inline-block;
+  }
+}
