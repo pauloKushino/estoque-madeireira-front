@@ -1,85 +1,23 @@
-// ===== Tema da madeireira =====
-// As variaveis abaixo precisam vir ANTES do import do MDB: elas substituem
-// as cores padrao (azul) em botoes, links, campos com foco, badges etc.
-$primary: #8b5a2b;   // marrom madeira
-$secondary: #6c757d;
+// ===== Tema "Pinho" (novo design do front) =====
+// Ideia: sistema de gestao moderno. Fundo neutro claro, menu lateral verde-floresta escuro
+// e uma cor de destaque verde-pinho. O ambar (cor de madeira) aparece so em detalhes.
+//
+// O MDB continua como base (grid, utilitarios como d-flex/mb-3, spinner etc.).
+// As variaveis abaixo vem ANTES do import para o MDB ja nascer com as nossas cores;
+// o resto do visual e sobrescrito nos arquivos de src/styles/.
+$primary: #1f6f50;   // verde-pinho (contraste 6:1 com texto branco)
+$secondary: #5d6762;
+$success: #1f7a4d;
+$danger: #b42318;
+$warning: #9a6700;
+$info: #1d5f8a;
 
 // Caminho relativo: funciona tanto no build (esbuild) quanto nos testes (karma/webpack)
 @import '../node_modules/mdb-angular-ui-kit/assets/scss/mdb';
 
-:root {
-  --madeira-escura: #3e2a1e;  // barra de navegacao
-  --madeira-fundo: #f6f3ef;   // fundo das paginas
-}
-
-body {
-  background-color: var(--madeira-fundo);
-}
-
-// Barra de navegacao no tom escuro da madeira
-.navbar-madeira {
-  background-color: var(--madeira-escura);
-}
-
-// Cabecalho padrao das telas: titulo, descricao curta e botao principal
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-
-  h1 {
-    font-size: 1.5rem;
-    font-weight: 500;
-    margin-bottom: 0.25rem;
-  }
-
-  p {
-    color: $secondary;
-    margin-bottom: 0;
-  }
-}
-
-// Caixa dos formularios de cadastro (Produtos, Clientes e Vendas)
-.form-cadastro {
-  border: 1px solid var(--mdb-border-color);
-  border-left: 4px solid $primary;
-  border-radius: 0.5rem;
-  background-color: #fff;
-  padding: 1rem 1.25rem;
-  margin-bottom: 1.5rem;
-}
-
-// Pre-visualizacao da foto escolhida no formulario de produto (PIC-32)
-.preview-imagem {
-  width: 96px;
-  height: 96px;
-  object-fit: cover;
-  border-radius: 0.375rem;
-  border: 1px solid var(--mdb-border-color);
-}
-
-// Cabecalho das tabelas um pouco mais discreto
-.table thead th {
-  font-weight: 600;
-  color: var(--madeira-escura);
-  white-space: nowrap;
-}
-
-// Titulo de coluna que ordena a tabela ao clicar (PIC-31): parece texto, age como botao
-.coluna-ordenavel {
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    color: $primary;
-    text-decoration: underline;
-  }
-}
+@import 'styles/tokens';
+@import 'styles/base';
+@import 'styles/componentes';
+@import 'styles/tabelas';
+@import 'styles/formularios';
+@import 'styles/paineis';

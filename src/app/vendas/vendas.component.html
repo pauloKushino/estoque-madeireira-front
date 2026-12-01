@@ -1,127 +1,149 @@
 <div class="page-header">
   <div>
+    <span class="eyebrow">Operação</span>
     <h1>Vendas</h1>
     <p>Registre vendas com vários itens; o estoque é baixado automaticamente.</p>
   </div>
   <button type="button" class="btn btn-primary" (click)="abrirNovaVenda()" [disabled]="formVisivel">
-    Nova Venda
+    <app-icone nome="mais" [tamanho]="16" /> Nova Venda
   </button>
 </div>
 
+@if (formVisivel) {
+  <form class="form-cadastro" [formGroup]="form" (ngSubmit)="registrar()">
+    <div class="form-cadastro-topo">
+      <div>
+        <h2>Nova Venda</h2>
+        <p>Escolha o cliente e adicione os produtos vendidos.</p>
+      </div>
+      <button type="button" class="btn-close" aria-label="Fechar" (click)="fecharFormulario()" [disabled]="registrando"></button>
+    </div>
+
+    <div class="form-cadastro-corpo">
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label for="venda-cliente" class="form-label">Cliente <span class="obrigatorio">*</span></label>
+          <select id="venda-cliente" class="form-select" formControlName="clienteId">
+            <option [ngValue]="null" disabled>Selecione um cliente</option>
+            @for (cliente of clientes; track cliente.id) {
+              <option [ngValue]="cliente.id">{{ cliente.nome }}</option>
+            }
+          </select>
+          @if (campoInvalido('clienteId')) {
+            <small class="campo-erro">Selecione um cliente.</small>
+          }
+        </div>
+      </div>
+
+      <p class="form-secao">Itens da venda</p>
+      <div formArrayName="itens">
+        @for (item of itens.controls; track item; let i = $index) {
+          <div class="item-venda" [formGroupName]="i">
+            <div class="row g-2 align-items-start">
+              <div class="col-md-6">
+                <label class="form-label" [for]="'item-produto-' + i">Produto {{ i + 1 }}</label>
+                <select class="form-select" formControlName="produtoId" [id]="'item-produto-' + i">
+                  <option [ngValue]="null" disabled>Selecione um produto</option>
+                  @for (produto of produtos; track produto.id) {
+                    <option [ngValue]="produto.id">{{ descricaoEstoque(produto) }}</option>
+                  }
+                </select>
+                @if (itemInvalido(item, 'produtoId')) {
+                  <small class="campo-erro">Selecione um produto.</small>
+                }
+              </div>
+              <div class="col-6 col-md-2">
+                <label class="form-label" [for]="'item-quantidade-' + i">Quantidade</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  formControlName="quantidade"
+                  [id]="'item-quantidade-' + i"
+                  min="0"
+                  [step]="passoQuantidade(item)"
+                  placeholder="Qtd."
+                >
+                @if (produtoDoItem(item); as produto) {
+                  <small class="campo-ajuda">
+                    Disponível: {{ produto.quantidadeEstoque | number:'1.0-3' }} {{ rotuloUnidade(produto) }}
+                  </small>
+                }
+                @if (itemInvalido(item, 'quantidade')) {
+                  <small class="campo-erro">Informe uma quantidade maior que zero.</small>
+                }
+                @if (item.hasError('quantidadeInteira')) {
+                  <small class="campo-erro">Este produto é vendido por unidade: use um número inteiro.</small>
+                }
+                @if (item.hasError('estoqueInsuficiente')) {
+                  <small class="campo-erro">Quantidade maior que o estoque disponível.</small>
+                }
+              </div>
+              <div class="col-6 col-md-2">
+                <span class="form-label">Subtotal</span>
+                <strong class="subtotal-item">{{ subtotalItem(item) | currency:'BRL' }}</strong>
+              </div>
+              <div class="col-md-2 text-md-end item-venda-acao">
+                <button
+                  type="button"
+                  class="btn btn-outline-danger btn-sm"
+                  (click)="removerItem(i)"
+                  [disabled]="itens.length === 1"
+                  title="Remover item"
+                >
+                  <app-icone nome="excluir" [tamanho]="14" /> Remover
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <button type="button" class="btn btn-outline-primary btn-sm mt-1 mb-3" (click)="adicionarItem()">
+        <app-icone nome="mais" [tamanho]="14" /> Adicionar item
+      </button>
+    </div>
+
+    <div class="form-cadastro-rodape justify-content-between">
+      <div class="total-venda">
+        <span>Total da venda</span>
+        <strong>{{ totalVenda | currency:'BRL' }}</strong>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary" (click)="fecharFormulario()" [disabled]="registrando">
+          Cancelar
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || registrando || carregandoProdutos">
+          @if (registrando) {
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            Registrando...
+          } @else {
+            <app-icone nome="check" [tamanho]="16" /> Registrar Venda
+          }
+        </button>
+      </div>
+    </div>
+  </form>
+}
+
 <div class="card">
   <div class="card-body">
-
-    @if (formVisivel) {
-      <div class="form-cadastro">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="mb-0">Nova Venda</h5>
-          <button type="button" class="btn-close" aria-label="Fechar" (click)="fecharFormulario()" [disabled]="registrando"></button>
-        </div>
-
-        <form [formGroup]="form" (ngSubmit)="registrar()">
-          <div class="row mb-3">
-            <div class="col-md-6">
-              <label for="venda-cliente" class="form-label">Cliente</label>
-              <select id="venda-cliente" class="form-select" formControlName="clienteId">
-                <option [ngValue]="null" disabled>Selecione um cliente</option>
-                @for (cliente of clientes; track cliente.id) {
-                  <option [ngValue]="cliente.id">{{ cliente.nome }}</option>
-                }
-              </select>
-              @if (campoInvalido('clienteId')) {
-                <small class="text-danger">Selecione um cliente.</small>
-              }
-            </div>
-          </div>
-
-          <label class="form-label mb-2">Itens da venda</label>
-          <div formArrayName="itens">
-            @for (item of itens.controls; track item; let i = $index) {
-              <div class="row g-2 align-items-start mb-2" [formGroupName]="i">
-                <div class="col-md-5">
-                  <select class="form-select" formControlName="produtoId">
-                    <option [ngValue]="null" disabled>Selecione um produto</option>
-                    @for (produto of produtos; track produto.id) {
-                      <option [ngValue]="produto.id">{{ descricaoEstoque(produto) }}</option>
-                    }
-                  </select>
-                  @if (itemInvalido(item, 'produtoId')) {
-                    <small class="text-danger">Selecione um produto.</small>
-                  }
-                </div>
-                <div class="col-md-2">
-                  <input
-                    type="number"
-                    class="form-control"
-                    formControlName="quantidade"
-                    min="0"
-                    [step]="passoQuantidade(item)"
-                    placeholder="Qtd."
-                  >
-                  @if (produtoDoItem(item); as produto) {
-                    <small class="text-muted d-block">
-                      Disponível: {{ produto.quantidadeEstoque | number:'1.0-3' }} {{ rotuloUnidade(produto) }}
-                    </small>
-                  }
-                  @if (itemInvalido(item, 'quantidade')) {
-                    <small class="text-danger d-block">Informe uma quantidade maior que zero.</small>
-                  }
-                  @if (item.hasError('quantidadeInteira')) {
-                    <small class="text-danger d-block">Este produto é vendido por unidade: use um número inteiro.</small>
-                  }
-                  @if (item.hasError('estoqueInsuficiente')) {
-                    <small class="text-danger d-block">Quantidade maior que o estoque disponível.</small>
-                  }
-                </div>
-                <div class="col-md-3 text-md-end pt-2">
-                  <span class="text-muted d-none d-md-inline">Subtotal: </span>
-                  <strong>{{ subtotalItem(item) | currency:'BRL' }}</strong>
-                </div>
-                <div class="col-md-2 text-md-end">
-                  <button
-                    type="button"
-                    class="btn btn-outline-danger btn-sm"
-                    (click)="removerItem(i)"
-                    [disabled]="itens.length === 1"
-                    title="Remover item"
-                  >
-                    Remover
-                  </button>
-                </div>
-              </div>
-            }
-          </div>
-
-          <button type="button" class="btn btn-outline-primary btn-sm mt-2" (click)="adicionarItem()">
-            Adicionar item
-          </button>
-
-          <hr>
-
-          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <h5 class="mb-0">Total: {{ totalVenda | currency:'BRL' }}</h5>
-            <div>
-              <button type="button" class="btn btn-outline-secondary me-2" (click)="fecharFormulario()" [disabled]="registrando">
-                Cancelar
-              </button>
-              <button type="submit" class="btn btn-primary" [disabled]="form.invalid || registrando || carregandoProdutos">
-                {{ registrando ? 'Registrando...' : 'Registrar Venda' }}
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
-    }
+    <div class="card-titulo">
+      <h2><app-icone nome="recibo" [tamanho]="18" /> Histórico de vendas</h2>
+    </div>
 
     @if (carregando) {
-      <div class="d-flex align-items-center gap-2 text-muted">
-        <div class="spinner-border spinner-border-sm" role="status"></div>
-        Carregando vendas...
+      <div class="estado" role="status">
+        <div class="spinner-border"></div>
+        <p>Carregando vendas...</p>
       </div>
     } @else if (vendas.length === 0) {
-      <p class="text-muted mb-0">Nenhuma venda registrada.</p>
+      <div class="estado">
+        <span class="estado-icone"><app-icone nome="recibo" /></span>
+        <p class="estado-titulo">Nenhuma venda registrada.</p>
+        <p>Clique em “Nova Venda” para registrar a primeira.</p>
+      </div>
     } @else {
-      <div class="table-responsive">
+      <div class="table-responsive tabela-card">
         <table class="table table-hover align-middle">
           <thead>
             <tr>
@@ -132,6 +154,7 @@
                 <button type="button" class="coluna-ordenavel" (click)="ordenarPor('dataVenda')">Data {{ ordenacao.seta('dataVenda') }}</button>
               </th>
               <th scope="col">Cliente</th>
+              <th scope="col">Itens</th>
               <th scope="col" class="text-end" [attr.aria-sort]="ordenacao.campo === 'valorTotal' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
                 <button type="button" class="coluna-ordenavel" (click)="ordenarPor('valorTotal')">Valor total {{ ordenacao.seta('valorTotal') }}</button>
               </th>
@@ -140,21 +163,31 @@
           </thead>
           <tbody>
             @for (venda of vendas; track venda.id) {
-              <tr>
-                <td>#{{ venda.id }}</td>
-                <td>{{ venda.dataVenda | date:'dd/MM/yyyy HH:mm' }}</td>
-                <td>{{ nomeCliente(venda.clienteId) }}</td>
-                <td class="text-end">{{ venda.valorTotal | currency:'BRL' }}</td>
+              <tr [class.linha-aberta]="vendaExpandidaId === venda.id">
+                <td class="celula-id">#{{ venda.id }}</td>
+                <td class="text-nowrap">{{ venda.dataVenda | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td class="celula-principal">{{ nomeCliente(venda.clienteId) }}</td>
+                <td>
+                  <span class="status status-neutro sem-ponto">
+                    {{ venda.itens.length }} {{ venda.itens.length === 1 ? 'item' : 'itens' }}
+                  </span>
+                </td>
+                <td class="text-end fw-semibold text-nowrap">{{ venda.valorTotal | currency:'BRL' }}</td>
                 <td class="text-end">
-                  <button type="button" class="btn btn-outline-primary btn-sm" (click)="alternarDetalhes(venda.id)">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    [attr.aria-expanded]="vendaExpandidaId === venda.id"
+                    (click)="alternarDetalhes(venda.id)">
+                    <app-icone [nome]="vendaExpandidaId === venda.id ? 'fechar' : 'olho'" [tamanho]="14" />
                     {{ vendaExpandidaId === venda.id ? 'Ocultar' : 'Detalhes' }}
                   </button>
                 </td>
               </tr>
               @if (vendaExpandidaId === venda.id) {
                 <tr class="detalhes-venda">
-                  <td colspan="5">
-                    <table class="table table-sm table-striped align-middle mb-0">
+                  <td colspan="6">
+                    <table class="table table-sm align-middle mb-0">
                       <thead>
                         <tr>
                           <th scope="col">Produto</th>

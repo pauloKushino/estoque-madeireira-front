@@ -3,7 +3,6 @@ import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, FormControl, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { of, switchMap, tap } from 'rxjs';
 import { AlertService } from '../core/services/alert.service';
 import { InfoPagina } from '../models/pagina.model';
@@ -13,6 +12,7 @@ import { ProdutoService } from '../services/produto.service';
 import { estaComEstoqueBaixo } from '../shared/estoque';
 import { ModoFormulario, modoFormularioPelaUrl } from '../shared/formulario-pela-url';
 import { TIPOS_IMAGEM_ACEITOS, validarImagem } from '../shared/imagem';
+import { IconeComponent } from '../shared/icone.component';
 import { MiniaturaProdutoComponent } from '../shared/miniatura-produto.component';
 import { Ordenacao } from '../shared/ordenacao';
 import { PaginadorComponent } from '../shared/paginador.component';
@@ -33,7 +33,7 @@ function precoPositivo(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-produtos',
-  imports: [ReactiveFormsModule, MdbFormsModule, CurrencyPipe, DecimalPipe, PaginadorComponent, MiniaturaProdutoComponent],
+  imports: [ReactiveFormsModule, CurrencyPipe, DecimalPipe, PaginadorComponent, MiniaturaProdutoComponent, IconeComponent],
   templateUrl: './produtos.component.html'
 })
 export class ProdutosComponent implements OnInit {

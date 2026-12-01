@@ -2,7 +2,6 @@ import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
 import { AlertService } from '../core/services/alert.service';
 import { Cliente, ClienteRequest } from '../models/cliente.model';
 import { InfoPagina } from '../models/pagina.model';
@@ -11,13 +10,14 @@ import { ClienteService } from '../services/cliente.service';
 import { ModoFormulario, modoFormularioPelaUrl } from '../shared/formulario-pela-url';
 import { EnderecoService } from '../services/endereco.service';
 import { formatarCep, formatarCpfCnpj, formatarTelefone, somenteDigitos } from '../shared/formatadores';
+import { IconeComponent } from '../shared/icone.component';
 import { MascaraDirective } from '../shared/mascara.directive';
 import { Ordenacao } from '../shared/ordenacao';
 import { PaginadorComponent } from '../shared/paginador.component';
 
 @Component({
   selector: 'app-clientes',
-  imports: [ReactiveFormsModule, MdbFormsModule, MascaraDirective, PaginadorComponent],
+  imports: [ReactiveFormsModule, MascaraDirective, PaginadorComponent, IconeComponent],
   templateUrl: './clientes.component.html'
 })
 export class ClientesComponent implements OnInit {

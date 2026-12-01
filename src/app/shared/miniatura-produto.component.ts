@@ -1,5 +1,6 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { ProdutoService } from '../services/produto.service';
+import { IconeComponent } from './icone.component';
 
 // Quadradinho com a foto do produto (PIC-32), usado na tabela e no formulario.
 //
@@ -11,32 +12,40 @@ import { ProdutoService } from '../services/produto.service';
 //        3) quando a miniatura some ou troca de imagem, URL.revokeObjectURL libera a memoria.
 @Component({
   selector: 'app-miniatura-produto',
+  imports: [IconeComponent],
   template: `
     @if (url(); as src) {
       <img [src]="src" [alt]="'Foto de ' + nome()" class="miniatura" [style.width.px]="tamanho()" [style.height.px]="tamanho()" />
     } @else {
-      <div class="miniatura miniatura-vazia" [style.width.px]="tamanho()" [style.height.px]="tamanho()"
+      <div class="miniatura miniatura-vazia" [class.carregando]="carregando()"
+           [style.width.px]="tamanho()" [style.height.px]="tamanho()"
            [attr.aria-label]="'Sem foto de ' + nome()" role="img">
-        {{ carregando() ? '…' : 'Sem foto' }}
+        <!-- Icone de imagem no lugar da foto; o texto fica so para leitor de tela -->
+        <app-icone nome="imagem" [tamanho]="tamanho() >= 72 ? 28 : 18" [espessura]="1.75" />
+        <span class="sr-only">{{ carregando() ? 'Carregando…' : 'Sem foto' }}</span>
       </div>
     }
   `,
   styles: `
     .miniatura {
+      display: block;
       object-fit: cover; /* preenche o quadrado sem distorcer (corta as sobras) */
-      border-radius: 0.375rem;
-      border: 1px solid var(--mdb-border-color);
-      background-color: #fff;
+      border-radius: var(--raio-sm);
+      border: 1px solid var(--c-borda);
+      background-color: var(--c-superficie);
     }
     .miniatura-vazia {
       display: flex;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      font-size: 0.65rem;
-      line-height: 1.1;
-      color: var(--mdb-secondary-color, #6c757d);
-      background-color: var(--madeira-fundo);
+      color: #8a938e;
+      background-color: var(--c-superficie-2);
+    }
+    .carregando {
+      animation: pulsar 1.2s ease-in-out infinite;
+    }
+    @keyframes pulsar {
+      50% { opacity: 0.5; }
     }
   `
 })

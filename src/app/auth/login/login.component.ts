@@ -2,13 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
+import { IconeComponent } from '../../shared/icone.component';
 import { AlertService } from '../../core/services/alert.service';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, MdbFormsModule],
+  imports: [ReactiveFormsModule, IconeComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })

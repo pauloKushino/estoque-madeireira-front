@@ -1,225 +1,209 @@
 <div class="page-header">
   <div>
+    <span class="eyebrow">Cadastros</span>
     <h1>Clientes</h1>
     <p>Cadastro de clientes, com endereço preenchido pelo CEP (ViaCEP).</p>
   </div>
   <!-- Protecao no template: so o ADMIN ve os botoes de cadastro -->
   @if (authService.isAdmin()) {
-    <button type="button" class="btn btn-primary" (click)="abrirNovo()" [disabled]="formVisivel">Novo Cliente</button>
+    <button type="button" class="btn btn-primary" (click)="abrirNovo()" [disabled]="formVisivel">
+      <app-icone nome="mais" [tamanho]="16" /> Novo Cliente
+    </button>
   }
 </div>
+
+@if (formVisivel) {
+  <form class="form-cadastro" [formGroup]="form" (ngSubmit)="salvar()">
+    <div class="form-cadastro-topo">
+      <div>
+        <h2>{{ clienteEmEdicao ? 'Editar cliente' : 'Novo cliente' }}</h2>
+        <p>Campos com <span class="text-danger">*</span> são obrigatórios.</p>
+      </div>
+      <button type="button" class="btn-close" aria-label="Fechar formulário" (click)="fecharFormulario()" [disabled]="salvando"></button>
+    </div>
+
+    <div class="form-cadastro-corpo">
+      <p class="form-secao">Dados do cliente</p>
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="nome">Nome <span class="obrigatorio">*</span></label>
+          <input type="text" class="form-control" formControlName="nome" id="nome" placeholder="Nome completo ou razão social" />
+          @if (campoInvalido('nome')) {
+            @if (temErro('nome', 'required')) {
+              <small class="campo-erro">Nome é obrigatório.</small>
+            }
+            @if (temErro('nome', 'maxlength')) {
+              <small class="campo-erro">Nome deve ter no máximo 120 caracteres.</small>
+            }
+          }
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="cpfCnpj">CPF/CNPJ</label>
+          <input type="text" class="form-control" formControlName="cpfCnpj" id="cpfCnpj" appMascara="cpfCnpj" inputmode="numeric" placeholder="000.000.000-00" />
+          @if (campoInvalido('cpfCnpj') && temErro('cpfCnpj', 'maxlength')) {
+            <small class="campo-erro">CPF/CNPJ deve ter no máximo 18 caracteres.</small>
+          }
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="telefone">Telefone</label>
+          <input type="text" class="form-control" formControlName="telefone" id="telefone" appMascara="telefone" inputmode="tel" placeholder="(00) 00000-0000" />
+          @if (campoInvalido('telefone') && temErro('telefone', 'maxlength')) {
+            <small class="campo-erro">Telefone deve ter no máximo 20 caracteres.</small>
+          }
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label" for="email">E-mail</label>
+          <input type="email" class="form-control" formControlName="email" id="email" placeholder="nome@exemplo.com" />
+          @if (campoInvalido('email') && temErro('email', 'email')) {
+            <small class="campo-erro">Informe um e-mail válido.</small>
+          }
+        </div>
+      </div>
+
+      <p class="form-secao">Endereço</p>
+      <div class="row">
+        <div class="col-md-6 col-lg-4 mb-3">
+          <label class="form-label" for="cep">CEP <span class="opcional">(busca automática)</span></label>
+          <div class="d-flex gap-2">
+            <input
+              type="text"
+              class="form-control"
+              formControlName="cep"
+              id="cep"
+              appMascara="cep"
+              inputmode="numeric"
+              placeholder="00000-000" />
+            <button
+              type="button"
+              class="btn btn-outline-primary text-nowrap"
+              [disabled]="form.controls.cep.invalid || buscandoCep"
+              (click)="buscarCep()">
+              @if (buscandoCep) {
+                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                Buscando...
+              } @else {
+                <app-icone nome="local" [tamanho]="16" /> Buscar CEP
+              }
+            </button>
+          </div>
+          @if (campoInvalido('cep') && temErro('cep', 'pattern')) {
+            <small class="campo-erro">CEP inválido. Use o formato 00000-000.</small>
+          }
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-5 mb-3">
+          <label class="form-label" for="logradouro">Logradouro</label>
+          <input type="text" class="form-control" formControlName="logradouro" id="logradouro" placeholder="Rua, avenida, número" />
+        </div>
+        <div class="col-md-3 mb-3">
+          <label class="form-label" for="bairro">Bairro</label>
+          <input type="text" class="form-control" formControlName="bairro" id="bairro" />
+        </div>
+        <div class="col-md-3 col-9 mb-3">
+          <label class="form-label" for="cidade">Cidade</label>
+          <input type="text" class="form-control" formControlName="cidade" id="cidade" />
+        </div>
+        <div class="col-md-1 col-3 mb-3">
+          <label class="form-label" for="uf">UF</label>
+          <input type="text" class="form-control" formControlName="uf" id="uf" />
+          @if (campoInvalido('uf') && temErro('uf', 'pattern')) {
+            <small class="campo-erro">UF inválida.</small>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="form-cadastro-rodape">
+      <button type="button" class="btn btn-outline-secondary" (click)="fecharFormulario()" [disabled]="salvando">Cancelar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="salvando">
+        @if (salvando) {
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          Salvando...
+        } @else {
+          <app-icone nome="check" [tamanho]="16" /> Salvar
+        }
+      </button>
+    </div>
+  </form>
+}
 
 <div class="card">
   <div class="card-body">
 
-    @if (formVisivel) {
-      <div class="form-cadastro">
-        <h5 class="mb-3">{{ clienteEmEdicao ? 'Editar cliente' : 'Novo cliente' }}</h5>
-
-        <form [formGroup]="form" (ngSubmit)="salvar()">
-          <div class="row">
-            <div class="col-md-6">
-              <mdb-form-control class="mb-3">
-                <input mdbInput type="text" class="form-control" formControlName="nome" id="nome" />
-                <label mdbLabel class="form-label" for="nome">Nome *</label>
-              </mdb-form-control>
-              @if (campoInvalido('nome')) {
-                <div class="text-danger small mt-n3 mb-3">
-                  @if (temErro('nome', 'required')) {
-                    <div>Nome é obrigatório.</div>
-                  }
-                  @if (temErro('nome', 'maxlength')) {
-                    <div>Nome deve ter no máximo 120 caracteres.</div>
-                  }
-                </div>
-              }
-            </div>
-            <div class="col-md-3">
-              <mdb-form-control class="mb-3">
-                <input mdbInput type="text" class="form-control" formControlName="cpfCnpj" id="cpfCnpj" appMascara="cpfCnpj" inputmode="numeric" />
-                <label mdbLabel class="form-label" for="cpfCnpj">CPF/CNPJ</label>
-              </mdb-form-control>
-              @if (campoInvalido('cpfCnpj')) {
-                <div class="text-danger small mt-n3 mb-3">
-                  @if (temErro('cpfCnpj', 'maxlength')) {
-                    <div>CPF/CNPJ deve ter no máximo 18 caracteres.</div>
-                  }
-                </div>
-              }
-            </div>
-            <div class="col-md-3">
-              <mdb-form-control class="mb-3">
-                <input mdbInput type="text" class="form-control" formControlName="telefone" id="telefone" appMascara="telefone" inputmode="tel" />
-                <label mdbLabel class="form-label" for="telefone">Telefone</label>
-              </mdb-form-control>
-              @if (campoInvalido('telefone')) {
-                <div class="text-danger small mt-n3 mb-3">
-                  @if (temErro('telefone', 'maxlength')) {
-                    <div>Telefone deve ter no máximo 20 caracteres.</div>
-                  }
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="row">
-            <div class="col-md-6">
-              <mdb-form-control class="mb-3">
-                <input mdbInput type="email" class="form-control" formControlName="email" id="email" />
-                <label mdbLabel class="form-label" for="email">E-mail</label>
-              </mdb-form-control>
-              @if (campoInvalido('email')) {
-                <div class="text-danger small mt-n3 mb-3">
-                  @if (temErro('email', 'email')) {
-                    <div>Informe um e-mail válido.</div>
-                  }
-                </div>
-              }
-            </div>
-            <div class="col-md-3">
-              <mdb-form-control class="mb-3">
-                <input
-                  mdbInput
-                  type="text"
-                  class="form-control"
-                  formControlName="cep"
-                  id="cep"
-                  appMascara="cep"
-                  inputmode="numeric"
-                  placeholder="00000-000" />
-                <label mdbLabel class="form-label" for="cep">CEP (busca automática)</label>
-              </mdb-form-control>
-              @if (campoInvalido('cep')) {
-                <div class="text-danger small mt-n3 mb-3">
-                  @if (temErro('cep', 'pattern')) {
-                    <div>CEP inválido. Use o formato 00000-000.</div>
-                  }
-                </div>
-              }
-            </div>
-            <div class="col-md-3">
-              <button
-                type="button"
-                class="btn btn-outline-primary"
-                [disabled]="form.controls.cep.invalid || buscandoCep"
-                (click)="buscarCep()">
-                @if (buscandoCep) {
-                  <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                  Buscando...
-                } @else {
-                  Buscar CEP
-                }
-              </button>
-            </div>
-          </div>
-
-          <div class="row">
-            <div class="col-md-5">
-              <mdb-form-control class="mb-3">
-                <input mdbInput type="text" class="form-control" formControlName="logradouro" id="logradouro" />
-                <label mdbLabel class="form-label" for="logradouro">Logradouro</label>
-              </mdb-form-control>
-            </div>
-            <div class="col-md-3">
-              <mdb-form-control class="mb-3">
-                <input mdbInput type="text" class="form-control" formControlName="bairro" id="bairro" />
-                <label mdbLabel class="form-label" for="bairro">Bairro</label>
-              </mdb-form-control>
-            </div>
-            <div class="col-md-3">
-              <mdb-form-control class="mb-3">
-                <input mdbInput type="text" class="form-control" formControlName="cidade" id="cidade" />
-                <label mdbLabel class="form-label" for="cidade">Cidade</label>
-              </mdb-form-control>
-            </div>
-            <div class="col-md-1">
-              <mdb-form-control class="mb-3">
-                <input mdbInput type="text" class="form-control" formControlName="uf" id="uf" />
-                <label mdbLabel class="form-label" for="uf">UF</label>
-              </mdb-form-control>
-              @if (campoInvalido('uf')) {
-                <div class="text-danger small mt-n3 mb-3">
-                  @if (temErro('uf', 'pattern')) {
-                    <div>UF inválida.</div>
-                  }
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="d-flex justify-content-end">
-            <button type="button" class="btn btn-outline-secondary me-2" (click)="fecharFormulario()" [disabled]="salvando">Cancelar</button>
-            <button type="submit" class="btn btn-primary" [disabled]="salvando">
-              @if (salvando) {
-                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                Salvando...
-              } @else {
-                Salvar
-              }
-            </button>
-          </div>
-        </form>
-      </div>
-    }
-
-    <div class="row g-2 align-items-end mb-3">
-      <div class="col-md-4">
-        <label class="form-label" for="filtroNome">Filtrar por nome</label>
+    <div class="barra-filtros">
+      <div class="campo-busca">
+        <label class="sr-only" for="filtroNome">Filtrar por nome</label>
+        <app-icone nome="busca" [tamanho]="16" />
         <input
-          type="text"
+          type="search"
           id="filtroNome"
           class="form-control"
           [formControl]="filtroNome"
           (keydown.enter)="buscar()"
-          placeholder="Digite o nome do cliente" />
+          placeholder="Buscar cliente pelo nome" />
       </div>
-      <div class="col-auto">
-        <button type="button" class="btn btn-primary" (click)="buscar()">Buscar</button>
-      </div>
-      <div class="col-auto">
-        <button type="button" class="btn btn-outline-secondary" (click)="limparFiltro()">Limpar</button>
-      </div>
+      <button type="button" class="btn btn-primary" (click)="buscar()">Buscar</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="limparFiltro()">Limpar</button>
     </div>
 
     @if (carregando) {
-      <div class="d-flex justify-content-center my-3">
-        <div class="spinner-border text-primary" role="status">
-          <span class="visually-hidden">Carregando...</span>
-        </div>
+      <div class="estado" role="status">
+        <div class="spinner-border"></div>
+        <p>Carregando clientes...</p>
       </div>
     } @else if (clientes.length === 0) {
-      <p class="text-muted mb-0">Nenhum cliente encontrado.</p>
+      <div class="estado">
+        <span class="estado-icone"><app-icone nome="clientes" /></span>
+        <p class="estado-titulo">Nenhum cliente encontrado.</p>
+        <p>Tente outro nome ou limpe o filtro.</p>
+      </div>
     } @else {
-      <div class="table-responsive">
+      <div class="table-responsive tabela-card">
         <table class="table table-hover align-middle">
           <thead>
             <tr>
-              <th [attr.aria-sort]="ordenacao.campo === 'nome' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
-                <button type="button" class="coluna-ordenavel" (click)="ordenarPor('nome')">Nome {{ ordenacao.seta('nome') }}</button>
+              <th scope="col" [attr.aria-sort]="ordenacao.campo === 'nome' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
+                <button type="button" class="coluna-ordenavel" (click)="ordenarPor('nome')">Cliente {{ ordenacao.seta('nome') }}</button>
               </th>
-              <th>CPF/CNPJ</th>
-              <th>Telefone</th>
-              <th>E-mail</th>
-              <th [attr.aria-sort]="ordenacao.campo === 'cidade' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
+              <th scope="col">CPF/CNPJ</th>
+              <th scope="col">Telefone</th>
+              <th scope="col">E-mail</th>
+              <th scope="col" [attr.aria-sort]="ordenacao.campo === 'cidade' ? (ordenacao.direcao === 'asc' ? 'ascending' : 'descending') : null">
                 <button type="button" class="coluna-ordenavel" (click)="ordenarPor('cidade')">Cidade/UF {{ ordenacao.seta('cidade') }}</button>
               </th>
               @if (authService.isAdmin()) {
-                <th class="text-end">Ações</th>
+                <th scope="col" class="text-end">Ações</th>
               }
             </tr>
           </thead>
           <tbody>
             @for (cliente of clientes; track cliente.id) {
               <tr>
-                <td>{{ cliente.nome }}</td>
-                <td class="text-nowrap">{{ cpfCnpjFormatado(cliente) }}</td>
-                <td class="text-nowrap">{{ telefoneFormatado(cliente) }}</td>
-                <td>{{ valorOuTraco(cliente.email) }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="avatar-letra" aria-hidden="true">{{ cliente.nome.charAt(0) }}</span>
+                    <span class="celula-principal">{{ cliente.nome }}</span>
+                  </div>
+                </td>
+                <td class="text-nowrap numero">{{ cpfCnpjFormatado(cliente) }}</td>
+                <td class="text-nowrap numero">{{ telefoneFormatado(cliente) }}</td>
+                <td class="text-muted">{{ valorOuTraco(cliente.email) }}</td>
                 <td>{{ cidadeUf(cliente) }}</td>
                 @if (authService.isAdmin()) {
                   <td class="text-end text-nowrap">
-                    <button type="button" class="btn btn-primary btn-sm me-2" (click)="abrirEdicao(cliente)">Editar</button>
-                    <button type="button" class="btn btn-danger btn-sm" (click)="excluir(cliente)">Excluir</button>
+                    <button type="button" class="btn btn-icone" title="Editar"
+                            [attr.aria-label]="'Editar ' + cliente.nome" (click)="abrirEdicao(cliente)">
+                      <app-icone nome="editar" [tamanho]="16" />
+                    </button>
+                    <button type="button" class="btn btn-icone perigo" title="Excluir"
+                            [attr.aria-label]="'Excluir ' + cliente.nome" (click)="excluir(cliente)">
+                      <app-icone nome="excluir" [tamanho]="16" />
+                    </button>
                   </td>
                 }
               </tr>

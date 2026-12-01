@@ -1,13 +1,16 @@
 import { Component, input, output } from '@angular/core';
 import { InfoPagina } from '../models/pagina.model';
+import { IconeComponent } from './icone.component';
 
 // Rodape das tabelas: « Anterior | Pagina X de Y · N itens | Proxima » + itens por pagina.
 // Recebe o "page" que o back devolveu e avisa a tela quando a pessoa troca de pagina ou de tamanho.
 // Para o back a pagina comeca em 0; na tela mostramos comecando em 1 (por isso o "+ 1").
 @Component({
   selector: 'app-paginador',
+  imports: [IconeComponent],
   template: `
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+    <nav class="rodape-tabela d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3"
+         aria-label="Paginação">
       <div class="d-flex align-items-center gap-2">
         <label class="text-muted small mb-0" for="tamanho-pagina">Itens por página</label>
         <select
@@ -22,26 +25,26 @@ import { InfoPagina } from '../models/pagina.model';
       </div>
 
       <div class="d-flex align-items-center gap-2">
-        <button
-          type="button"
-          class="btn btn-outline-primary btn-sm"
-          [disabled]="ehPrimeira"
-          (click)="irPara(pagina().number - 1)">
-          « Anterior
-        </button>
-        <span class="small text-nowrap" data-teste="resumo">
+        <span class="small text-nowrap text-muted me-1" data-teste="resumo">
           Página {{ paginaNaTela }} de {{ totalPaginas }} · {{ pagina().totalElements }}
           {{ pagina().totalElements === 1 ? 'item' : 'itens' }}
         </span>
         <button
           type="button"
-          class="btn btn-outline-primary btn-sm"
+          class="btn btn-outline-secondary btn-sm"
+          [disabled]="ehPrimeira"
+          (click)="irPara(pagina().number - 1)">
+          <app-icone nome="esquerda" [tamanho]="14" /> Anterior
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
           [disabled]="ehUltima"
           (click)="irPara(pagina().number + 1)">
-          Próxima »
+          Próxima <app-icone nome="direita" [tamanho]="14" />
         </button>
       </div>
-    </div>
+    </nav>
   `
 })
 export class PaginadorComponent {

@@ -1,0 +1,183 @@
+// ===== Tabelas: cabecalho discreto, linhas com hover, numeros alinhados =====
+.table {
+  --mdb-table-bg: transparent;
+  --mdb-table-hover-bg: var(--c-superficie-2);
+  --mdb-table-striped-bg: var(--c-superficie-2);
+  --mdb-table-border-color: var(--c-borda);
+  --mdb-table-color: var(--c-texto);
+  margin-bottom: 0;
+  color: var(--c-texto);
+  font-size: 0.875rem;
+
+  > :not(caption) > * > * {
+    padding: 0.8rem 1rem;
+    border-bottom-color: var(--c-borda);
+  }
+
+  thead th {
+    background-color: var(--c-superficie-2);
+    color: var(--c-texto-suave);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--c-borda);
+  }
+
+  tbody tr {
+    transition: background-color 0.12s;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  tfoot th {
+    border-bottom: 0;
+    color: var(--c-texto);
+  }
+}
+
+.table-sm > :not(caption) > * > * {
+  padding: 0.55rem 0.75rem;
+}
+
+// A tabela "encosta" nas bordas do card (estilo SaaS)
+.tabela-card {
+  margin: 0 -1.5rem;
+  border-top: 1px solid var(--c-borda);
+
+  .table > :not(caption) > * > *:first-child {
+    padding-left: 1.5rem;
+  }
+
+  .table > :not(caption) > * > *:last-child {
+    padding-right: 1.5rem;
+  }
+}
+
+// Celula principal da linha (nome em destaque + detalhe embaixo)
+.celula-principal {
+  font-weight: 600;
+  color: var(--c-texto);
+}
+
+.celula-detalhe {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--c-texto-suave);
+}
+
+.celula-id {
+  color: var(--c-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+// Titulo de coluna que ordena a tabela ao clicar (PIC-31): parece texto, age como botao
+.coluna-ordenavel {
+  background: none;
+  border: 0;
+  padding: 0.15rem 0.3rem;
+  margin: -0.15rem -0.3rem;
+  border-radius: 4px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--c-texto);
+    background-color: var(--c-borda);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--anel-foco);
+    color: var(--c-texto);
+  }
+}
+
+th[aria-sort] .coluna-ordenavel {
+  color: var(--c-primaria-texto);
+}
+
+// Linha de detalhes da venda (itens) aberta embaixo da venda
+.detalhes-venda > td {
+  background-color: var(--c-superficie-2);
+}
+
+.detalhes-venda .table {
+  background-color: var(--c-superficie);
+  border: 1px solid var(--c-borda);
+  border-radius: var(--raio);
+  overflow: hidden;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+// Linha da venda que esta com os detalhes abertos
+tr.linha-aberta > td {
+  background-color: var(--c-primaria-suave);
+}
+
+// Rodape das tabelas (paginador)
+.rodape-tabela {
+  border-top: 1px solid var(--c-borda);
+  margin: 0 -1.5rem -1.25rem;
+  padding: 0.75rem 1.5rem;
+  background-color: var(--c-superficie);
+  border-radius: 0 0 var(--raio-lg) var(--raio-lg);
+}
+
+// Circulo com a inicial do cliente na tabela
+.avatar-letra {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background-color: var(--c-madeira-suave);
+  color: var(--c-madeira-texto);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+// No celular: menos respiro nas laterais do card e da tabela
+@media (max-width: 575.98px) {
+  .card-body {
+    padding: 1rem;
+  }
+
+  .tabela-card {
+    margin: 0 -1rem;
+
+    .table > :not(caption) > * > *:first-child {
+      padding-left: 1rem;
+    }
+
+    .table > :not(caption) > * > *:last-child {
+      padding-right: 1rem;
+    }
+  }
+
+  .rodape-tabela {
+    margin: 0 -1rem -1rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .tabela-card-fim {
+    margin-bottom: -1rem;
+  }
+
+  .celula-principal {
+    min-width: 9rem;
+    display: inline-block;
+  }
+}
