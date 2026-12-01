@@ -1,0 +1,72 @@
+// ===== Design tokens =====
+// Todas as cores, raios, sombras e espacamentos do sistema ficam aqui.
+// Para mudar o visual, mude estas variaveis (nao as telas).
+:root {
+  // Fundo e superficies
+  --c-fundo: #f4f5f2;
+  --c-superficie: #ffffff;
+  --c-superficie-2: #f8f9f7;    // cabecalho de tabela, areas secundarias
+  --c-borda: #e2e5df;
+  --c-borda-forte: #cdd2ca;
+
+  // Texto (todos com contraste AA sobre branco)
+  --c-texto: #18201c;
+  --c-texto-2: #3f4944;
+  --c-texto-suave: #5d6762;     // 5,9:1 sobre branco
+
+  // Destaque verde-pinho
+  --c-primaria: #1f6f50;
+  --c-primaria-hover: #185a41;
+  --c-primaria-suave: #e7f2ec;
+  --c-primaria-texto: #165239;
+
+  // Toque de madeira (so detalhes e icones)
+  --c-madeira: #b7791f;
+  --c-madeira-suave: #fbf1df;
+  --c-madeira-texto: #7c4f0f;
+
+  // Estados
+  --c-sucesso: #1f7a4d;
+  --c-sucesso-suave: #e6f4ec;
+  --c-perigo: #b42318;
+  --c-perigo-hover: #912018;
+  --c-perigo-suave: #fdeceb;
+  --c-aviso: #9a6700;
+  --c-aviso-suave: #fff5d9;
+  --c-info: #1d5f8a;
+  --c-info-suave: #e5f0f8;
+
+  // Menu lateral
+  --c-menu: #13221b;
+  --c-menu-2: #1b2e25;
+  --c-menu-texto: #c4d1ca;
+  --c-menu-texto-forte: #ffffff;
+  --c-menu-ativo: #5cc496;
+
+  // Foco visivel (teclado)
+  --anel-foco: 0 0 0 3px rgba(31, 111, 80, 0.35);
+
+  // Forma
+  --raio-sm: 6px;
+  --raio: 10px;
+  --raio-lg: 14px;
+  --sombra-sm: 0 1px 2px rgba(16, 24, 20, 0.06);
+  --sombra: 0 1px 3px rgba(16, 24, 20, 0.06), 0 4px 12px rgba(16, 24, 20, 0.04);
+  --sombra-lg: 0 12px 32px rgba(16, 24, 20, 0.14);
+
+  // Tipografia
+  --fonte: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  // Medidas do layout
+  --largura-menu: 252px;
+  --altura-topo: 64px;
+
+  // Mantem os componentes do MDB/Bootstrap usando as nossas cores
+  --mdb-body-font-family: var(--fonte);
+  --mdb-body-color: var(--c-texto);
+  --mdb-body-bg: var(--c-fundo);
+  --mdb-border-color: var(--c-borda);
+  --mdb-secondary-color: var(--c-texto-suave);
+  --mdb-link-color: var(--c-primaria);
+  --mdb-link-hover-color: var(--c-primaria-hover);
+}

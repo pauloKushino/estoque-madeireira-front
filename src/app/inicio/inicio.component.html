@@ -1,0 +1,151 @@
+<div class="page-header">
+  <div>
+    <span class="eyebrow">Painel</span>
+    <h1>Início</h1>
+    <p>Resumo do estoque, dos clientes e das vendas.</p>
+  </div>
+  <a class="btn btn-primary" routerLink="/vendas">
+    <app-icone nome="mais" [tamanho]="16" /> Nova Venda
+  </a>
+</div>
+
+@if (carregando) {
+  <div class="card">
+    <div class="estado" role="status">
+      <div class="spinner-border"></div>
+      <p>Carregando o resumo...</p>
+    </div>
+  </div>
+} @else if (erro) {
+  <div class="card">
+    <div class="estado">
+      <span class="estado-icone"><app-icone nome="alerta" /></span>
+      <p class="estado-titulo">Não foi possível carregar o resumo.</p>
+      <p>Verifique se o servidor está no ar e tente de novo.</p>
+      <button type="button" class="btn btn-outline-primary mt-2" (click)="carregar()">
+        <app-icone nome="recarregar" [tamanho]="16" /> Tentar de novo
+      </button>
+    </div>
+  </div>
+} @else {
+  <!-- Indicadores (KPIs): cada card leva para a tela correspondente -->
+  <div class="kpis">
+    <a routerLink="/produtos" class="kpi">
+      <span class="kpi-icone verde"><app-icone nome="produtos" [tamanho]="20" /></span>
+      <span class="kpi-rotulo">Produtos cadastrados</span>
+      <span class="kpi-valor">{{ totalProdutos }}</span>
+      <span class="kpi-link">Ver produtos <app-icone nome="seta" [tamanho]="14" /></span>
+    </a>
+
+    <a routerLink="/produtos" class="kpi" [class.kpi-alerta]="produtosEstoqueBaixo.length > 0">
+      <span class="kpi-icone" [class.vermelho]="produtosEstoqueBaixo.length > 0" [class.verde]="produtosEstoqueBaixo.length === 0">
+        <app-icone nome="alerta" [tamanho]="20" />
+      </span>
+      <span class="kpi-rotulo">Com estoque baixo</span>
+      <span class="kpi-valor" [class.text-danger]="produtosEstoqueBaixo.length > 0">
+        {{ produtosEstoqueBaixo.length }}
+      </span>
+      <span class="kpi-link">
+        {{ produtosEstoqueBaixo.length > 0 ? 'Precisa de reposição' : 'Tudo em dia' }}
+        <app-icone nome="seta" [tamanho]="14" />
+      </span>
+    </a>
+
+    <a routerLink="/clientes" class="kpi">
+      <span class="kpi-icone azul"><app-icone nome="clientes" [tamanho]="20" /></span>
+      <span class="kpi-rotulo">Clientes</span>
+      <span class="kpi-valor">{{ totalClientes }}</span>
+      <span class="kpi-link">Ver clientes <app-icone nome="seta" [tamanho]="14" /></span>
+    </a>
+
+    <a routerLink="/vendas" class="kpi">
+      <span class="kpi-icone madeira"><app-icone nome="dinheiro" [tamanho]="20" /></span>
+      <span class="kpi-rotulo">Faturamento ({{ totalVendas }} vendas)</span>
+      <span class="kpi-valor">{{ faturamento | currency:'BRL' }}</span>
+      <span class="kpi-link">Ver vendas <app-icone nome="seta" [tamanho]="14" /></span>
+    </a>
+  </div>
+
+  @if (resumoParcial) {
+    <p class="aviso-parcial">
+      <app-icone nome="alerta" [tamanho]="14" />
+      Há mais de 100 registros: estoque baixo e faturamento consideram os 100 primeiros.
+    </p>
+  }
+
+  <div class="row g-3">
+    <div class="col-xl-6">
+      <section class="card h-100">
+        <div class="card-body">
+          <div class="card-titulo">
+            <h2>Produtos com estoque baixo</h2>
+            <a routerLink="/produtos">Ver todos <app-icone nome="direita" [tamanho]="14" /></a>
+          </div>
+          @if (produtosEstoqueBaixo.length === 0) {
+            <div class="estado compacto">
+              <span class="estado-icone"><app-icone nome="check" /></span>
+              <p class="estado-titulo">Nenhum produto abaixo do estoque mínimo.</p>
+            </div>
+          } @else {
+            <ul class="lista-estoque">
+              @for (produto of produtosEstoqueBaixo; track produto.id) {
+                <li>
+                  <div class="lista-estoque-topo">
+                    <span class="celula-principal">{{ produto.nome }}</span>
+                    <span class="numero text-nowrap">
+                      <strong class="text-danger">{{ produto.quantidadeEstoque | number:'1.0-3' }}</strong>
+                      <span class="text-muted"> / mín. {{ produto.estoqueMinimo | number:'1.0-3' }}</span>
+                    </span>
+                  </div>
+                  <div class="nivel" aria-hidden="true">
+                    <span [style.width.%]="nivelEstoque(produto)"></span>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="col-xl-6">
+      <section class="card h-100">
+        <div class="card-body">
+          <div class="card-titulo">
+            <h2>Últimas vendas</h2>
+            <a routerLink="/vendas">Ver todas <app-icone nome="direita" [tamanho]="14" /></a>
+          </div>
+          @if (ultimasVendas.length === 0) {
+            <div class="estado compacto">
+              <span class="estado-icone"><app-icone nome="recibo" /></span>
+              <p class="estado-titulo">Nenhuma venda registrada.</p>
+            </div>
+          } @else {
+            <div class="table-responsive tabela-card tabela-card-fim">
+              <table class="table align-middle">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Data</th>
+                    <th scope="col">Cliente</th>
+                    <th scope="col" class="text-end">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (venda of ultimasVendas; track venda.id) {
+                    <tr>
+                      <td class="celula-id">#{{ venda.id }}</td>
+                      <td class="text-nowrap">{{ venda.dataVenda | date:'dd/MM/yyyy HH:mm' }}</td>
+                      <td>{{ nomeCliente(venda.clienteId) }}</td>
+                      <td class="text-end text-nowrap fw-semibold">{{ venda.valorTotal | currency:'BRL' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+}

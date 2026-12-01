@@ -1,9 +1,301 @@
-.sidebar {
-  width: 220px;
-  min-height: calc(100vh - 56px);
+// Layout principal: menu lateral fixo (verde-floresta) + barra do topo branca + conteudo.
+// No celular (< 992px) o menu vira uma gaveta que desliza da esquerda.
+.pular-conteudo {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--raio-sm);
+  background: var(--c-primaria);
+  color: #fff;
+  font-weight: 600;
+
+  &:focus {
+    top: 0.75rem;
+  }
 }
 
-.sidebar .list-group-item.active {
-  background-color: #3b71ca;
-  border-color: #3b71ca;
+.menu {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  width: var(--largura-menu);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--c-menu) 0%, var(--c-menu-2) 100%);
+  color: var(--c-menu-texto);
+  transition: transform 0.22s ease;
+}
+
+.menu-marca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--altura-topo);
+  padding: 0 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #fff;
+  text-decoration: none;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.marca-icone {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--raio);
+  background: linear-gradient(135deg, #d39a3a, var(--c-madeira));
+  color: #fff;
+}
+
+.marca-texto {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+
+  strong {
+    font-size: 1rem;
+  }
+
+  small {
+    font-size: 0.72rem;
+    color: var(--c-menu-texto);
+  }
+}
+
+.menu-fechar {
+  border: 0;
+  background: transparent;
+  color: var(--c-menu-texto);
+  padding: 0.35rem;
+  border-radius: var(--raio-sm);
+  line-height: 0;
+}
+
+.menu-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 1rem 0.75rem;
+  overflow-y: auto;
+
+  a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--raio-sm);
+    color: var(--c-menu-texto);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 0.15s, color 0.15s;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+      color: #fff;
+    }
+
+    &.ativo {
+      background-color: rgba(92, 196, 150, 0.14);
+      color: #fff;
+
+      app-icone {
+        color: var(--c-menu-ativo);
+      }
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: -0.75rem;
+        top: 0.5rem;
+        bottom: 0.5rem;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background-color: var(--c-menu-ativo);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--c-menu-ativo);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.menu-rotulo {
+  padding: 1rem 0.75rem 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #8fa49a;
+
+  &:first-child {
+    padding-top: 0.25rem;
+  }
+}
+
+.menu-rodape {
+  display: flex;
+  gap: 0.65rem;
+  margin: 0.75rem;
+  padding: 0.8rem;
+  border-radius: var(--raio);
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--c-menu-ativo);
+
+  div {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+  }
+
+  strong {
+    font-size: 0.8rem;
+    color: #fff;
+  }
+
+  small {
+    font-size: 0.72rem;
+    color: var(--c-menu-texto);
+  }
+}
+
+.menu-fundo {
+  display: none;
+}
+
+.area {
+  margin-left: var(--largura-menu);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  // Sem isso o conteudo (ex.: tabelas largas) estica a pagina no celular
+  min-width: 0;
+}
+
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--altura-topo);
+  padding: 0 2rem;
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--c-borda);
+}
+
+.topo-marca {
+  font-weight: 700;
+}
+
+.topo-data {
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  color: var(--c-texto-suave);
+}
+
+// So a primeira letra maiuscula: "Segunda-feira, 30 de novembro"
+.topo-data-texto {
+  display: inline-block;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.topo-usuario {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background-color: var(--c-primaria-suave);
+  color: var(--c-primaria-texto);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.usuario-info {
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+  gap: 2px;
+
+  strong {
+    font-size: 0.85rem;
+  }
+
+  .status {
+    font-size: 0.65rem;
+    padding: 0 0.45rem;
+    line-height: 1rem;
+  }
+}
+
+.conteudo {
+  flex: 1;
+  width: 100%;
+  max-width: 1360px;
+  padding: 2rem;
+  outline: none;
+}
+
+@media (max-width: 991.98px) {
+  .menu {
+    transform: translateX(-100%);
+  }
+
+  .area {
+    margin-left: 0;
+  }
+
+  .topo {
+    padding: 0 1rem;
+  }
+
+  .conteudo {
+    padding: 1.25rem 1rem;
+  }
+
+  .menu-aberto {
+    .menu {
+      transform: none;
+      box-shadow: var(--sombra-lg);
+    }
+
+    .menu-fundo {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background-color: rgba(10, 18, 14, 0.45);
+    }
+  }
 }

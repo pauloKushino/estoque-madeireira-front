@@ -1,1 +1,23 @@
-/* You can add global styles to this file, and also import other style files */
+// ===== Tema "Pinho" (novo design do front) =====
+// Ideia: sistema de gestao moderno. Fundo neutro claro, menu lateral verde-floresta escuro
+// e uma cor de destaque verde-pinho. O ambar (cor de madeira) aparece so em detalhes.
+//
+// O MDB continua como base (grid, utilitarios como d-flex/mb-3, spinner etc.).
+// As variaveis abaixo vem ANTES do import para o MDB ja nascer com as nossas cores;
+// o resto do visual e sobrescrito nos arquivos de src/styles/.
+$primary: #1f6f50;   // verde-pinho (contraste 6:1 com texto branco)
+$secondary: #5d6762;
+$success: #1f7a4d;
+$danger: #b42318;
+$warning: #9a6700;
+$info: #1d5f8a;
+
+// Caminho relativo: funciona tanto no build (esbuild) quanto nos testes (karma/webpack)
+@import '../node_modules/mdb-angular-ui-kit/assets/scss/mdb';
+
+@import 'styles/tokens';
+@import 'styles/base';
+@import 'styles/componentes';
+@import 'styles/tabelas';
+@import 'styles/formularios';
+@import 'styles/paineis';

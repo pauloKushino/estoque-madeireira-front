@@ -1,14 +1,23 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MdbFormsModule } from 'mdb-angular-ui-kit/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AlertService } from '../core/services/alert.service';
 import { Cliente, ClienteRequest } from '../models/cliente.model';
+import { InfoPagina } from '../models/pagina.model';
+import { AuthService } from '../services/auth.service';
 import { ClienteService } from '../services/cliente.service';
+import { ModoFormulario, modoFormularioPelaUrl } from '../shared/formulario-pela-url';
 import { EnderecoService } from '../services/endereco.service';
+import { formatarCep, formatarCpfCnpj, formatarTelefone, somenteDigitos } from '../shared/formatadores';
+import { IconeComponent } from '../shared/icone.component';
+import { MascaraDirective } from '../shared/mascara.directive';
+import { Ordenacao } from '../shared/ordenacao';
+import { PaginadorComponent } from '../shared/paginador.component';
 
 @Component({
   selector: 'app-clientes',
-  imports: [ReactiveFormsModule, MdbFormsModule],
+  imports: [ReactiveFormsModule, MascaraDirective, PaginadorComponent, IconeComponent],
   templateUrl: './clientes.component.html'
 })
 export class ClientesComponent implements OnInit {
@@ -18,11 +27,28 @@ export class ClientesComponent implements OnInit {
   readonly form;
 
   clientes: Cliente[] = [];
+
+  // Paginacao (PIC-31): o back devolve uma pagina por vez
+  infoPagina: InfoPagina | null = null;
+  paginaAtual = 0; // comeca em 0, como no back
+  tamanhoPagina = 10;
+  readonly ordenacao = new Ordenacao('nome');
+  private filtroAplicado?: string; // o filtro da ultima busca (nao o que esta sendo digitado)
+
   carregando = false;
   salvando = false;
   buscandoCep = false;
   formVisivel = false;
   clienteEmEdicao: Cliente | null = null;
+
+  // Publico para o template: @if (authService.isAdmin()) esconde os botoes de cadastro do USER
+  readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+
+  // Evita buscar de novo o mesmo CEP (ex.: ao abrir a edicao de um cliente ja cadastrado)
+  private ultimoCepBuscado = '';
 
   constructor(
     private readonly formBuilder: FormBuilder,
@@ -41,17 +67,39 @@ export class ClientesComponent implements OnInit {
       cidade: [''],
       uf: ['', Validators.pattern('[A-Za-z]{2}')]
     });
+
+    // Busca o endereco sozinho quando o CEP fica completo (8 digitos)
+    this.form.controls.cep.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((cep) => {
+        const digitos = somenteDigitos(cep);
+        if (digitos.length === 8 && digitos !== this.ultimoCepBuscado) {
+          this.buscarCep();
+        }
+      });
   }
 
   ngOnInit(): void {
     this.carregar();
+    // Abre/fecha o formulario conforme a URL (/clientes, /clientes/novo, /clientes/:id/editar)
+    modoFormularioPelaUrl(this.route, this.router)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((modo) => this.aplicarModo(modo));
   }
 
-  carregar(nome?: string): void {
+  carregar(): void {
     this.carregando = true;
-    this.clienteService.listar(nome).subscribe({
-      next: (clientes) => {
-        this.clientes = clientes;
+    const consulta = { page: this.paginaAtual, size: this.tamanhoPagina, sort: this.ordenacao.sort };
+    this.clienteService.listar(this.filtroAplicado, consulta).subscribe({
+      next: (pagina) => {
+        // Pagina ficou vazia (ex.: excluiu o unico item da ultima pagina): volta para a ultima que existe
+        if (pagina.content.length === 0 && this.paginaAtual > 0) {
+          this.paginaAtual = Math.max(pagina.page.totalPages - 1, 0);
+          this.carregar();
+          return;
+        }
+        this.clientes = pagina.content;
+        this.infoPagina = pagina.page;
         this.carregando = false;
       },
       error: () => {
@@ -61,30 +109,81 @@ export class ClientesComponent implements OnInit {
     });
   }
 
+  // Nova busca, novo tamanho ou nova ordenacao sempre voltam para a primeira pagina
   buscar(): void {
-    this.carregar(this.filtroAtual());
+    this.filtroAplicado = this.filtroAtual();
+    this.paginaAtual = 0;
+    this.carregar();
   }
 
   limparFiltro(): void {
     this.filtroNome.setValue('');
+    this.buscar();
+  }
+
+  irParaPagina(numero: number): void {
+    this.paginaAtual = numero;
     this.carregar();
   }
 
+  mudarTamanhoPagina(tamanho: number): void {
+    this.tamanhoPagina = tamanho;
+    this.paginaAtual = 0;
+    this.carregar();
+  }
+
+  ordenarPor(campo: string): void {
+    this.ordenacao.alternar(campo);
+    this.paginaAtual = 0;
+    this.carregar();
+  }
+
+  // Os botoes so mudam a URL; quem abre ou fecha o formulario e aplicarModo().
+  // Assim, /clientes/novo e /clientes/:id/editar passam pelo adminGuard.
   abrirNovo(): void {
+    this.router.navigate(['/clientes', 'novo']);
+  }
+
+  abrirEdicao(cliente: Cliente): void {
+    this.router.navigate(['/clientes', cliente.id, 'editar']);
+  }
+
+  fecharFormulario(): void {
+    this.router.navigate(['/clientes']);
+  }
+
+  private aplicarModo(modo: ModoFormulario): void {
+    if (modo === null) {
+      this.esconderFormulario();
+    } else if (modo.tipo === 'novo') {
+      this.mostrarFormularioNovo();
+    } else {
+      // Busca o cliente pelo id da URL (funciona tambem se a pessoa colar o link)
+      this.clienteService.buscarPorId(modo.id).subscribe({
+        next: (cliente) => this.mostrarFormularioEdicao(cliente),
+        error: () => this.fecharFormulario() // o interceptor ja avisa o erro (ex.: 404)
+      });
+    }
+  }
+
+  private mostrarFormularioNovo(): void {
     this.clienteEmEdicao = null;
+    this.ultimoCepBuscado = '';
     this.form.reset();
     this.formVisivel = true;
   }
 
-  abrirEdicao(cliente: Cliente): void {
+  private mostrarFormularioEdicao(cliente: Cliente): void {
     this.clienteEmEdicao = cliente;
+    // O endereco salvo deve ser mantido: marca o CEP atual como ja buscado
+    this.ultimoCepBuscado = somenteDigitos(cliente.cep);
     this.form.reset();
     this.form.patchValue({
       nome: cliente.nome,
-      cpfCnpj: cliente.cpfCnpj ?? '',
-      telefone: cliente.telefone ?? '',
+      cpfCnpj: formatarCpfCnpj(cliente.cpfCnpj),
+      telefone: formatarTelefone(cliente.telefone),
       email: cliente.email ?? '',
-      cep: cliente.cep ?? '',
+      cep: formatarCep(cliente.cep),
       logradouro: cliente.logradouro ?? '',
       bairro: cliente.bairro ?? '',
       cidade: cliente.cidade ?? '',
@@ -93,7 +192,7 @@ export class ClientesComponent implements OnInit {
     this.formVisivel = true;
   }
 
-  fecharFormulario(): void {
+  private esconderFormulario(): void {
     this.formVisivel = false;
     this.clienteEmEdicao = null;
     this.form.reset();
@@ -106,6 +205,7 @@ export class ClientesComponent implements OnInit {
       return;
     }
 
+    this.ultimoCepBuscado = somenteDigitos(cepControl.value);
     this.buscandoCep = true;
     this.enderecoService.consultarCep(cepControl.value).subscribe({
       next: (endereco) => {
@@ -156,7 +256,7 @@ export class ClientesComponent implements OnInit {
           `"${request.nome}" foi salvo com sucesso.`
         );
         this.fecharFormulario();
-        this.carregar(this.filtroAtual());
+        this.carregar();
       },
       error: () => {
         // O interceptor global ja exibe o alerta de erro; o formulario permanece aberto
@@ -177,7 +277,7 @@ export class ClientesComponent implements OnInit {
     this.clienteService.excluir(cliente.id).subscribe({
       next: () => {
         this.alertService.sucesso('Cliente excluido', `"${cliente.nome}" foi removido.`);
-        this.carregar(this.filtroAtual());
+        this.carregar();
       },
       error: () => {
         // O interceptor global ja exibe o alerta de erro
@@ -197,6 +297,15 @@ export class ClientesComponent implements OnInit {
   valorOuTraco(valor?: string): string {
     const texto = valor?.trim();
     return texto ? texto : '-';
+  }
+
+  // Mostra CPF/CNPJ e telefone com mascara na tabela, mesmo os cadastrados sem
+  cpfCnpjFormatado(cliente: Cliente): string {
+    return this.valorOuTraco(formatarCpfCnpj(cliente.cpfCnpj));
+  }
+
+  telefoneFormatado(cliente: Cliente): string {
+    return this.valorOuTraco(formatarTelefone(cliente.telefone));
   }
 
   cidadeUf(cliente: Cliente): string {

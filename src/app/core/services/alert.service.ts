@@ -1,6 +1,9 @@
 import { Injectable } from '@angular/core';
 import Swal from 'sweetalert2';
 
+// Mesma cor do $primary em src/styles.scss
+const COR_PRIMARIA = '#1f6f50';
+
 @Injectable({ providedIn: 'root' })
 export class AlertService {
 
@@ -10,7 +13,7 @@ export class AlertService {
       title: titulo,
       text: mensagem,
       confirmButtonText: 'OK',
-      confirmButtonColor: '#3b71ca'
+      confirmButtonColor: COR_PRIMARIA
     });
   }
 
@@ -20,7 +23,7 @@ export class AlertService {
       title: titulo,
       text: mensagem,
       confirmButtonText: 'OK',
-      confirmButtonColor: '#3b71ca'
+      confirmButtonColor: COR_PRIMARIA
     });
   }
 
@@ -32,7 +35,7 @@ export class AlertService {
       showCancelButton: true,
       confirmButtonText: textoConfirmar,
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#dc4c64',
+      confirmButtonColor: '#b42318',
       reverseButtons: true
     });
     return resultado.isConfirmed;

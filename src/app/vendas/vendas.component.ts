@@ -1,6 +1,5 @@
-import { CurrencyPipe, DatePipe, DecimalPipe, registerLocaleData } from '@angular/common';
-import localePt from '@angular/common/locales/pt';
-import { Component, LOCALE_ID, OnInit } from '@angular/core';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -13,13 +12,15 @@ import {
 } from '@angular/forms';
 import { AlertService } from '../core/services/alert.service';
 import { Cliente } from '../models/cliente.model';
+import { InfoPagina, TAMANHO_MAXIMO_PAGINA } from '../models/pagina.model';
 import { Produto, UnidadeMedida } from '../models/produto.model';
 import { Venda, VendaRequest } from '../models/venda.model';
 import { ClienteService } from '../services/cliente.service';
 import { ProdutoService } from '../services/produto.service';
 import { VendaService } from '../services/venda.service';
-
-registerLocaleData(localePt);
+import { Ordenacao } from '../shared/ordenacao';
+import { IconeComponent } from '../shared/icone.component';
+import { PaginadorComponent } from '../shared/paginador.component';
 
 type ItemVendaForm = FormGroup<{
   produtoId: FormControl<number | null>;
@@ -37,8 +38,8 @@ function quantidadePositiva(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-vendas',
-  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, DecimalPipe],
-  providers: [{ provide: LOCALE_ID, useValue: 'pt-BR' }, CurrencyPipe],
+  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe, DecimalPipe, PaginadorComponent, IconeComponent],
+  providers: [CurrencyPipe],
   templateUrl: './vendas.component.html',
   styleUrl: './vendas.component.scss'
 })
@@ -56,6 +57,12 @@ export class VendasComponent implements OnInit {
   clientes: Cliente[] = [];
   produtos: Produto[] = [];
   private nomesClientes = new Map<number, string>();
+
+  // Paginacao (PIC-31): o padrao do back ja e das mais recentes para as mais antigas
+  infoPagina: InfoPagina | null = null;
+  paginaAtual = 0; // comeca em 0, como no back
+  tamanhoPagina = 10;
+  readonly ordenacao = new Ordenacao('dataVenda', 'desc');
 
   carregando = false;
   carregandoProdutos = false;
@@ -88,10 +95,12 @@ export class VendasComponent implements OnInit {
 
   carregarVendas(): void {
     this.carregando = true;
-    this.vendaService.listar().subscribe({
-      next: (vendas) => {
-        // Mais recentes primeiro
-        this.vendas = [...vendas].sort((a, b) => b.id - a.id);
+    const consulta = { page: this.paginaAtual, size: this.tamanhoPagina, sort: this.ordenacao.sort };
+    this.vendaService.listar(consulta).subscribe({
+      next: (pagina) => {
+        // A ordem vem pronta do back (nao reordenar aqui, senao mistura as paginas)
+        this.vendas = pagina.content;
+        this.infoPagina = pagina.page;
         this.carregando = false;
       },
       error: () => {
@@ -99,6 +108,23 @@ export class VendasComponent implements OnInit {
         this.carregando = false;
       }
     });
+  }
+
+  irParaPagina(numero: number): void {
+    this.paginaAtual = numero;
+    this.carregarVendas();
+  }
+
+  mudarTamanhoPagina(tamanho: number): void {
+    this.tamanhoPagina = tamanho;
+    this.paginaAtual = 0;
+    this.carregarVendas();
+  }
+
+  ordenarPor(campo: string): void {
+    this.ordenacao.alternar(campo);
+    this.paginaAtual = 0;
+    this.carregarVendas();
   }
 
   abrirNovaVenda(): void {
@@ -142,13 +168,15 @@ export class VendasComponent implements OnInit {
 
     this.registrando = true;
     this.vendaService.criar(request).subscribe({
-      next: () => {
+      next: (venda) => {
         this.registrando = false;
+        // Mostra o total calculado pelo back-end, que e o valor oficial da venda
         this.alertService.sucesso(
-          'Venda registrada',
-          `Total: ${this.currency.transform(this.totalVenda, 'BRL')}`
+          `Venda #${venda.id} registrada`,
+          `Total: ${this.currency.transform(venda.valorTotal, 'BRL')}`
         );
         this.fecharFormulario();
+        this.paginaAtual = 0;
         this.carregarVendas();
       },
       error: () => {
@@ -194,16 +222,51 @@ export class VendasComponent implements OnInit {
     return control.invalid && control.touched;
   }
 
-  private criarItemGroup(): ItemVendaForm {
-    return this.formBuilder.nonNullable.group({
-      produtoId: [null as number | null, Validators.required],
-      quantidade: [null as number | null, [Validators.required, quantidadePositiva]]
-    });
+  produtoDoItem(item: ItemVendaForm): Produto | undefined {
+    const produtoId = item.controls.produtoId.value;
+    return this.produtos.find((p) => p.id === produtoId);
   }
 
+  rotuloUnidade(produto: Produto): string {
+    return this.rotulosUnidade[produto.unidadeMedida];
+  }
+
+  passoQuantidade(item: ItemVendaForm): string {
+    return this.produtoDoItem(item)?.unidadeMedida === 'UNIDADE' ? '1' : '0.001';
+  }
+
+  private criarItemGroup(): ItemVendaForm {
+    return this.formBuilder.nonNullable.group(
+      {
+        produtoId: [null as number | null, Validators.required],
+        quantidade: [null as number | null, [Validators.required, quantidadePositiva]]
+      },
+      { validators: (grupo) => this.validarEstoque(grupo as ItemVendaForm) }
+    );
+  }
+
+  // Confere a quantidade com o produto escolhido: inteira para UNIDADE e sem passar do estoque
+  private validarEstoque(item: ItemVendaForm): ValidationErrors | null {
+    const produto = this.produtoDoItem(item);
+    const quantidade = Number(item.controls.quantidade.value);
+    if (!produto || !quantidade || quantidade <= 0) {
+      return null;
+    }
+    if (produto.unidadeMedida === 'UNIDADE' && !Number.isInteger(quantidade)) {
+      return { quantidadeInteira: true };
+    }
+    if (quantidade > produto.quantidadeEstoque) {
+      return { estoqueInsuficiente: true };
+    }
+    return null;
+  }
+
+  // Selects da nova venda e nome do cliente na tabela precisam da lista inteira.
+  // O back devolve no maximo 100 por pagina; com mais clientes/produtos que isso,
+  // os excedentes nao aparecem (limite conhecido do PIC-31, suficiente para o projeto).
   private carregarClientes(): void {
-    this.clienteService.listar().subscribe({
-      next: (clientes) => {
+    this.clienteService.listar(undefined, { size: TAMANHO_MAXIMO_PAGINA, sort: 'nome,asc' }).subscribe({
+      next: ({ content: clientes }) => {
         this.clientes = clientes;
         this.nomesClientes = new Map(clientes.map((cliente) => [cliente.id, cliente.nome]));
       },
@@ -215,9 +278,9 @@ export class VendasComponent implements OnInit {
 
   private carregarProdutos(): void {
     this.carregandoProdutos = true;
-    this.produtoService.listar().subscribe({
-      next: (produtos) => {
-        this.produtos = produtos;
+    this.produtoService.listar(undefined, { size: TAMANHO_MAXIMO_PAGINA, sort: 'nome,asc' }).subscribe({
+      next: (pagina) => {
+        this.produtos = pagina.content;
         this.carregandoProdutos = false;
       },
       error: () => {

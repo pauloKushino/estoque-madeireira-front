@@ -1,0 +1,244 @@
+// ===== Formularios: rotulo em cima, campo com borda, foco verde =====
+.form-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--c-texto-2);
+  margin-bottom: 0.375rem;
+
+  .opcional {
+    font-weight: 400;
+    color: var(--c-texto-suave);
+  }
+
+  .obrigatorio {
+    color: var(--c-perigo);
+  }
+}
+
+.form-control,
+.form-select {
+  font-family: var(--fonte);
+  font-size: 0.9rem;
+  color: var(--c-texto);
+  background-color: var(--c-superficie);
+  border: 1px solid var(--c-borda-forte);
+  border-radius: var(--raio-sm);
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  box-shadow: var(--sombra-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &::placeholder {
+    color: #8a938e;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: #b3bab1;
+  }
+
+  &:focus {
+    border-color: var(--c-primaria);
+    box-shadow: var(--anel-foco);
+    outline: none;
+  }
+
+  &:disabled {
+    background-color: var(--c-superficie-2);
+  }
+}
+
+.form-select {
+  padding-right: 2.25rem;
+}
+
+.form-select-sm {
+  min-height: 2rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+// Campo invalido (depois de tocado): borda vermelha
+.form-control.ng-invalid.ng-touched,
+.form-select.ng-invalid.ng-touched {
+  border-color: var(--c-perigo);
+
+  &:focus {
+    box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.2);
+  }
+}
+
+// Mensagem de ajuda e de erro embaixo do campo
+.campo-ajuda {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--c-texto-suave);
+  margin-top: 0.3rem;
+}
+
+.campo-erro {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--c-perigo);
+  margin-top: 0.3rem;
+}
+
+// Campo de busca com lupa a esquerda
+.campo-busca {
+  position: relative;
+
+  app-icone {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--c-texto-suave);
+    pointer-events: none;
+  }
+
+  .form-control {
+    padding-left: 2.25rem;
+  }
+}
+
+// Barra de filtros acima da tabela
+.barra-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+
+  .campo-busca {
+    flex: 1 1 260px;
+    max-width: 380px;
+  }
+}
+
+// Formulario de cadastro aberto no topo do card (Produtos, Clientes e Vendas)
+.form-cadastro {
+  border: 1px solid var(--c-borda);
+  border-radius: var(--raio-lg);
+  background-color: var(--c-superficie);
+  box-shadow: var(--sombra);
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+
+  .form-cadastro-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--c-borda);
+    background: linear-gradient(180deg, var(--c-superficie-2), var(--c-superficie));
+
+    h2 {
+      font-size: 1.0625rem;
+      font-weight: 650;
+      margin: 0;
+    }
+
+    p {
+      margin: 0.125rem 0 0;
+      font-size: 0.8125rem;
+      color: var(--c-texto-suave);
+    }
+  }
+
+  .form-cadastro-corpo {
+    padding: 1.25rem 1.5rem 0.5rem;
+  }
+
+  .form-secao {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--c-texto-suave);
+    margin: 0.25rem 0 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px dashed var(--c-borda);
+  }
+
+  .form-cadastro-rodape {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.9rem 1.5rem;
+    border-top: 1px solid var(--c-borda);
+    background-color: var(--c-superficie-2);
+  }
+}
+
+// Area de envio de foto do produto
+.upload-foto {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1.5px dashed var(--c-borda-forte);
+  border-radius: var(--raio);
+  background-color: var(--c-superficie-2);
+}
+
+// Itens da venda: cada item e uma "linha" com borda
+.item-venda {
+  padding: 0.75rem;
+  border: 1px solid var(--c-borda);
+  border-radius: var(--raio);
+  background-color: var(--c-superficie-2);
+  margin-bottom: 0.5rem;
+}
+
+.total-venda {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  span {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--c-texto-suave);
+  }
+
+  strong {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--c-texto);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+}
+
+// Quadrado vazio no lugar da foto (produto ainda sem imagem)
+.upload-vazio {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--raio);
+  background-color: var(--c-superficie);
+  border: 1px solid var(--c-borda);
+  color: #8a938e;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+@media (max-width: 575.98px) {
+  .upload-foto {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
